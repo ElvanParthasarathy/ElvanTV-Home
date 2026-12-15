@@ -1,5 +1,7 @@
 # ElvanTV-Home
 
+Official product page: [Elvan TV](https://elvanparthasarathy.vercel.app/products/elvan-tv).
+
 > An ultra-fast, ad-free reference launcher for Android TV and Google TV with authentic Google TV UI/UX and zero bloat.  
 > Maintained by **Elvan Parthasarathy** ([@ElvanParthasarathy](https://github.com/ElvanParthasarathy)).
 
