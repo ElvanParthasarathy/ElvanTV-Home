@@ -4195,28 +4195,141 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /** Home language: System default, English, Tamil. Back returns to the Settings list inside the same panel. */
-    /** About: the app, its version and who made it (the Elvan Navil branding of the Neram app). */
+    /** About hub: mirrors Udukkai's About, Developer, Software Update, and Legal pages inside the side panel. */
     private void fillAboutRows(View panel, PopupWindow popup) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         final int h = (int) (56 * density);
-        ((SidePopup) popup).backHandler = () -> {
+        final Runnable backToSettings = () -> {
             ((SidePopup) popup).backHandler = null;
             swapPanelContent(panel, getString(R.string.settings), false, () -> fillSettingsRows(panel, popup));
         };
-        String version = "";
-        try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (PackageManager.NameNotFoundException ignored) {
-        }
-        String[][] items = {
-                {getString(R.string.app_name), getString(R.string.about_version, version)},
-                {getString(R.string.about_designer), getString(R.string.about_designer_value)},
-                {getString(R.string.about_from), ""},
+        ((SidePopup) popup).backHandler = backToSettings;
+
+        String version = BuildConfig.VERSION_NAME;
+        final View[] updateRow = new View[1];
+        boolean isPlay = AppUpdateChecker.isPlayStoreChannel(this);
+        String updateSub = isPlay
+                ? getString(R.string.about_update_play, version)
+                : getString(R.string.about_update_ready, version, AppUpdateChecker.sourceLabel(this));
+
+        View appRow = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_app_title), () -> {
+            swapPanelContent(panel, getString(R.string.about_app_title), true, () -> fillAboutAppFacts(panel, popup));
+        }, false);
+        appRow.getLayoutParams().height = h;
+        setRowStatus(appRow, getString(R.string.about_version, version));
+
+        View devRow = addMenuRow(rows, popup, 0, getString(R.string.about_from), () -> {
+            swapPanelContent(panel, getString(R.string.about_from), true, () -> fillDeveloperRows(panel, popup));
+        }, false);
+        devRow.getLayoutParams().height = h;
+        setRowStatus(devRow, getString(R.string.about_designer_value));
+
+        updateRow[0] = addMenuRow(rows, popup, 0, getString(R.string.about_update_title), () -> {
+            if (isPlay) return;
+            setRowStatus(updateRow[0], getString(R.string.about_update_checking));
+            new Thread(() -> {
+                try {
+                    AppUpdateChecker.Result res = AppUpdateChecker.check(this);
+                    String text = res.newer
+                            ? getString(R.string.about_update_available, res.versionName, version)
+                            : getString(R.string.about_update_latest, version);
+                    runOnUiThread(() -> setRowStatus(updateRow[0], text));
+                } catch (Exception e) {
+                    String msg = e.getMessage() == null ? "failed" : e.getMessage();
+                    runOnUiThread(() -> setRowStatus(updateRow[0], getString(R.string.about_update_error, msg)));
+                }
+            }).start();
+        }, false);
+        updateRow[0].getLayoutParams().height = h;
+        setRowStatus(updateRow[0], updateSub);
+
+        addSeparator(rows);
+
+        View privacyRow = addMenuRow(rows, popup, 0, getString(R.string.legal_privacy_title), () -> {
+            swapPanelContent(panel, getString(R.string.legal_privacy_title), true, () -> fillLegalRows(panel, popup,
+                    new String[][]{
+                            {getString(R.string.legal_privacy_local_h), getString(R.string.legal_privacy_local_b)},
+                            {getString(R.string.legal_privacy_ads_h), getString(R.string.legal_privacy_ads_b)},
+                            {getString(R.string.legal_privacy_updates_h), getString(R.string.legal_privacy_updates_b)},
+                    }));
+        }, false);
+        privacyRow.getLayoutParams().height = h;
+
+        View termsRow = addMenuRow(rows, popup, 0, getString(R.string.legal_terms_title), () -> {
+            swapPanelContent(panel, getString(R.string.legal_terms_title), true, () -> fillLegalRows(panel, popup,
+                    new String[][]{
+                            {getString(R.string.legal_terms_use_h), getString(R.string.legal_terms_use_b)},
+                            {getString(R.string.legal_terms_warranty_h), getString(R.string.legal_terms_warranty_b)},
+                    }));
+        }, false);
+        termsRow.getLayoutParams().height = h;
+
+        View ossRow = addMenuRow(rows, popup, 0, getString(R.string.legal_oss_title), () -> {
+            swapPanelContent(panel, getString(R.string.legal_oss_title), true, () -> fillLegalRows(panel, popup,
+                    new String[][]{
+                            {"AndroidX", "Apache License 2.0 — The Android Open Source Project."},
+                            {"Elvan Sans", "Custom Tamil + Latin typography by Elvan Navil."},
+                    }));
+        }, false);
+        ossRow.getLayoutParams().height = h;
+    }
+
+    private void fillAboutAppFacts(View panel, PopupWindow popup) {
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        final int h = (int) (56 * density);
+        ((SidePopup) popup).backHandler = () -> {
+            swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
-        for (String[] item : items) {
-            View row = addMenuRow(rows, popup, 0, item[0], () -> { }, false);
+        String[][] facts = {
+                {getString(R.string.fact_version), BuildConfig.VERSION_NAME},
+                {getString(R.string.fact_build), String.valueOf(BuildConfig.VERSION_CODE)},
+                {getString(R.string.fact_package), getPackageName()},
+                {getString(R.string.fact_source), AppUpdateChecker.sourceLabel(this)},
+                {getString(R.string.about_designer), getString(R.string.about_designer_value)},
+        };
+        for (String[] f : facts) {
+            View row = addMenuRow(rows, popup, 0, f[0], () -> {}, false);
             row.getLayoutParams().height = h;
-            if (!item[1].isEmpty()) setRowStatus(row, item[1]);
+            setRowStatus(row, f[1]);
+        }
+    }
+
+    private void fillDeveloperRows(View panel, PopupWindow popup) {
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        ((SidePopup) popup).backHandler = () -> {
+            swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
+        };
+        fillLegalRows(panel, popup, new String[][]{
+                {getString(R.string.about_designer), getString(R.string.about_designer_value)},
+                {getString(R.string.about_from), getString(R.string.about_dev_bio)},
+        });
+    }
+
+    private void fillLegalRows(View panel, PopupWindow popup, String[][] sections) {
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        ((SidePopup) popup).backHandler = () -> {
+            swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
+        };
+        for (String[] sec : sections) {
+            LinearLayout block = new LinearLayout(this);
+            block.setOrientation(LinearLayout.VERTICAL);
+            int hp = (int) (16 * density), vp = (int) (10 * density);
+            block.setPadding(hp, vp, hp, vp);
+            block.setFocusable(true);
+            TextView heading = new TextView(this);
+            heading.setText(sec[0]);
+            heading.setTextColor(0xFFE8EAED);
+            heading.setTextSize(14f);
+            heading.setTypeface(null, android.graphics.Typeface.BOLD);
+            TextView body = new TextView(this);
+            body.setText(sec[1]);
+            body.setTextColor(0xFF9AA0A6);
+            body.setTextSize(12.5f);
+            body.setPadding(0, (int) (4 * density), 0, 0);
+            body.setLineSpacing(0f, 1.25f);
+            block.addView(heading);
+            block.addView(body);
+            rows.addView(block);
         }
     }
 
