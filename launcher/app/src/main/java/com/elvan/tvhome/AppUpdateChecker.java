@@ -35,11 +35,13 @@ final class AppUpdateChecker {
     static final class Result {
         final String versionName;
         final String apkUrl;
+        final String notes;
         final boolean newer;
 
-        Result(String versionName, String apkUrl, boolean newer) {
+        Result(String versionName, String apkUrl, String notes, boolean newer) {
             this.versionName = versionName;
             this.apkUrl = apkUrl;
+            this.notes = notes == null ? "" : notes;
             this.newer = newer;
         }
     }
@@ -94,6 +96,7 @@ final class AppUpdateChecker {
             }
             JSONObject json = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
             String tag = json.optString("tag_name", "").replaceFirst("^v", "");
+            String notes = json.optString("body", "").trim();
             String apkUrl = "";
             JSONArray assets = json.optJSONArray("assets");
             if (assets != null) {
@@ -109,7 +112,7 @@ final class AppUpdateChecker {
                     .putLong(KEY_NEXT_CHECK, System.currentTimeMillis() + CHECK_EVERY_MS)
                     .putString(KEY_LATEST, tag)
                     .apply();
-            return new Result(tag, apkUrl, isNewer(tag, BuildConfig.VERSION_NAME));
+            return new Result(tag, apkUrl, notes, isNewer(tag, BuildConfig.VERSION_NAME));
         } finally {
             conn.disconnect();
         }

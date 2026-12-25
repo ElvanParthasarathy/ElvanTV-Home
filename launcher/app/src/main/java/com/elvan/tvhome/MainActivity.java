@@ -4253,61 +4253,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         devRowRef[0].getLayoutParams().height = h;
         setRowStatus(devRowRef[0], getString(R.string.about_designer_value));
 
-        final AppUpdateChecker.Result[] pendingUpdate = new AppUpdateChecker.Result[1];
-        final boolean[] updateBusy = new boolean[1];
-        updateRow[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, getString(R.string.about_update_title), () -> {
-            if (isPlay || updateBusy[0]) return;
-            AppUpdateChecker.Result ready = pendingUpdate[0];
-            if (ready != null && ready.newer && ready.apkUrl != null && !ready.apkUrl.isEmpty()) {
-                updateBusy[0] = true;
-                setRowStatus(updateRow[0], getString(R.string.about_update_downloading, ready.versionName, 0));
-                new Thread(() -> {
-                    try {
-                        boolean launched = AppUpdateChecker.downloadAndInstall(this, ready.apkUrl, pct ->
-                                runOnUiThread(() -> setRowStatus(updateRow[0],
-                                        getString(R.string.about_update_downloading, ready.versionName, pct))));
-                        runOnUiThread(() -> {
-                            updateBusy[0] = false;
-                            setRowStatus(updateRow[0], getString(launched
-                                    ? R.string.about_update_installing
-                                    : R.string.about_update_permission));
-                        });
-                    } catch (Exception e) {
-                        String msg = e.getMessage() == null ? "failed" : e.getMessage();
-                        runOnUiThread(() -> {
-                            updateBusy[0] = false;
-                            setRowStatus(updateRow[0], getString(R.string.about_update_error, msg));
-                        });
-                    }
-                }).start();
-                return;
-            }
-            updateBusy[0] = true;
-            setRowStatus(updateRow[0], getString(R.string.about_update_checking));
-            new Thread(() -> {
-                try {
-                    AppUpdateChecker.Result res = AppUpdateChecker.check(this);
-                    if (res.newer && res.apkUrl != null && !res.apkUrl.isEmpty()) {
-                        pendingUpdate[0] = res;
-                    }
-                    String text = res.newer
-                            ? getString(R.string.about_update_available, res.versionName, version)
-                            : getString(R.string.about_update_latest, version);
-                    runOnUiThread(() -> {
-                        updateBusy[0] = false;
-                        setRowStatus(updateRow[0], text);
-                    });
-                } catch (Exception e) {
-                    String msg = e.getMessage() == null ? "failed" : e.getMessage();
-                    runOnUiThread(() -> {
-                        updateBusy[0] = false;
-                        setRowStatus(updateRow[0], getString(R.string.about_update_error, msg));
-                    });
-                }
-            }).start();
+        final View[] updateRowRef = new View[1];
+        updateRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, getString(R.string.about_update_title), () -> {
+            aboutReturnIndex = rows.indexOfChild(updateRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
+            pageReturnIndex = -1;
+            swapPanelContent(panel, getString(R.string.about_update_title), true, () -> fillUpdatePage(panel, popup));
         }, false);
-        updateRow[0].getLayoutParams().height = h;
-        setRowStatus(updateRow[0], updateSub);
+        updateRowRef[0].getLayoutParams().height = h;
+        setRowStatus(updateRowRef[0], updateSub);
 
         addSeparator(rows);
 
@@ -4350,6 +4304,138 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     }));
         }, false);
         ossRowRef[0].getLayoutParams().height = h;
+    }
+
+    private void fillUpdatePage(View panel, PopupWindow popup) {
+        LinearLayout rows = panel.findViewById(R.id.rows);
+        final int h = (int) (56 * density);
+        ((SidePopup) popup).backHandler = () -> {
+            pageReturnIndex = aboutReturnIndex;
+            pendingScrollY = aboutReturnScrollY;
+            swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
+        };
+
+        String version = BuildConfig.VERSION_NAME;
+        boolean isPlay = AppUpdateChecker.isPlayStoreChannel(this);
+
+        View curRow = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.fact_version), () -> {}, false);
+        curRow.getLayoutParams().height = h;
+        setRowStatus(curRow, "v" + version + " · " + AppUpdateChecker.sourceLabel(this));
+
+        final AppUpdateChecker.Result[] found = new AppUpdateChecker.Result[1];
+        final boolean[] busy = new boolean[1];
+        final View[] statusRow = new View[1];
+        final View[] actionRow = new View[1];
+        final TextView[] notesView = new TextView[1];
+
+        statusRow[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, getString(R.string.about_update_title), () -> {}, false);
+        statusRow[0].getLayoutParams().height = h;
+        setRowStatus(statusRow[0], isPlay
+                ? getString(R.string.about_update_play, version)
+                : getString(R.string.about_update_checking));
+
+        actionRow[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, "Check for updates", () -> {
+            if (isPlay || busy[0]) return;
+            AppUpdateChecker.Result ready = found[0];
+            if (ready != null && ready.newer && ready.apkUrl != null && !ready.apkUrl.isEmpty()) {
+                busy[0] = true;
+                setRowStatus(actionRow[0], getString(R.string.about_update_downloading, ready.versionName, 0));
+                new Thread(() -> {
+                    try {
+                        boolean launched = AppUpdateChecker.downloadAndInstall(this, ready.apkUrl, pct ->
+                                runOnUiThread(() -> setRowStatus(actionRow[0],
+                                        getString(R.string.about_update_downloading, ready.versionName, pct))));
+                        runOnUiThread(() -> {
+                            busy[0] = false;
+                            setRowStatus(actionRow[0], getString(launched
+                                    ? R.string.about_update_installing
+                                    : R.string.about_update_permission));
+                        });
+                    } catch (Exception e) {
+                        String msg = e.getMessage() == null ? "failed" : e.getMessage();
+                        runOnUiThread(() -> {
+                            busy[0] = false;
+                            setRowStatus(actionRow[0], getString(R.string.about_update_error, msg));
+                        });
+                    }
+                }).start();
+                return;
+            }
+            busy[0] = true;
+            setRowStatus(statusRow[0], getString(R.string.about_update_checking));
+            new Thread(() -> {
+                try {
+                    AppUpdateChecker.Result res = AppUpdateChecker.check(this);
+                    runOnUiThread(() -> {
+                        busy[0] = false;
+                        if (res.newer) {
+                            found[0] = res;
+                            setRowStatus(statusRow[0], getString(R.string.about_update_available, res.versionName, version));
+                            TextView label = actionRow[0].findViewById(R.id.title);
+                            if (label != null) label.setText("Download & install v" + res.versionName);
+                            setRowStatus(actionRow[0], "Tap OK to download APK");
+                            if (notesView[0] != null) {
+                                notesView[0].setText(res.notes.isEmpty() ? "New release ready on GitHub Releases." : res.notes.replace("### ", "").replace("- ", "• "));
+                                notesView[0].setVisibility(View.VISIBLE);
+                            }
+                        } else {
+                            setRowStatus(statusRow[0], getString(R.string.about_update_latest, version));
+                            setRowStatus(actionRow[0], "Tap OK to check again");
+                        }
+                    });
+                } catch (Exception e) {
+                    String msg = e.getMessage() == null ? "failed" : e.getMessage();
+                    runOnUiThread(() -> {
+                        busy[0] = false;
+                        setRowStatus(statusRow[0], getString(R.string.about_update_error, msg));
+                    });
+                }
+            }).start();
+        }, false);
+        actionRow[0].getLayoutParams().height = h;
+        setRowStatus(actionRow[0], isPlay ? "Managed by Google Play" : "Checking GitHub Releases…");
+
+        addSeparator(rows);
+        TextView notes = new TextView(this);
+        int hp = (int) (16 * density), vp = (int) (10 * density);
+        notes.setPadding(hp, vp, hp, vp);
+        notes.setTextColor(0xB3E8EAED);
+        notes.setTextSize(12.5f);
+        notes.setLineSpacing(2 * density, 1.15f);
+        notes.setVisibility(View.GONE);
+        rows.addView(notes);
+        notesView[0] = notes;
+
+        if (!isPlay) {
+            busy[0] = true;
+            new Thread(() -> {
+                try {
+                    AppUpdateChecker.Result res = AppUpdateChecker.check(this);
+                    runOnUiThread(() -> {
+                        busy[0] = false;
+                        if (res.newer) {
+                            found[0] = res;
+                            setRowStatus(statusRow[0], getString(R.string.about_update_available, res.versionName, version));
+                            TextView label = actionRow[0].findViewById(R.id.title);
+                            if (label != null) label.setText("Download & install v" + res.versionName);
+                            setRowStatus(actionRow[0], "Tap OK to download APK");
+                            notes.setText(res.notes.isEmpty() ? "New release ready on GitHub Releases." : res.notes.replace("### ", "").replace("- ", "• "));
+                            notes.setVisibility(View.VISIBLE);
+                        } else {
+                            setRowStatus(statusRow[0], getString(R.string.about_update_latest, version));
+                            setRowStatus(actionRow[0], "Tap OK to check again");
+                        }
+                    });
+                } catch (Exception e) {
+                    String msg = e.getMessage() == null ? "failed" : e.getMessage();
+                    runOnUiThread(() -> {
+                        busy[0] = false;
+                        setRowStatus(statusRow[0], getString(R.string.about_update_error, msg));
+                        setRowStatus(actionRow[0], "Tap OK to retry");
+                    });
+                }
+            }).start();
+        }
     }
 
     private void fillAboutAppFacts(View panel, PopupWindow popup) {
