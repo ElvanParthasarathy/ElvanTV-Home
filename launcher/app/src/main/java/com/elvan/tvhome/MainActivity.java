@@ -3602,6 +3602,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] selfAbout = new View[1];
         selfAbout[0] = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_title), () -> {
             markReturnRow(rows, selfAbout[0]);
+            aboutSettingsIndex = rows.indexOfChild(selfAbout[0]);
             aboutSettingsScrollY = panelScrollY(panel);
             swapPanelContent(panel, getString(R.string.about_title), true, () -> fillAboutRows(panel, popup));
         }, false);
@@ -4214,10 +4215,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void fillAboutRows(View panel, PopupWindow popup) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         final int h = (int) (56 * density);
-        if (pageReturnIndex >= 0) {
-            aboutSettingsIndex = pageReturnIndex;
-            pageReturnIndex = -1;
-        }
         final Runnable backToSettings = () -> {
             ((SidePopup) popup).backHandler = null;
             pageReturnIndex = aboutSettingsIndex;
@@ -4698,6 +4695,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
 
         // The new page, built at once.
+        // Block temporary auto-focus on row 0 while rebuilding the list.
+        rows.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         rows.removeAllViews();
         highlight.animate().cancel();
         highlight.setAlpha(0f);
@@ -4721,12 +4720,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             restoreTarget = target;
             restoreScrollY = 0;
         }
-        if (restoreTarget != null) {
-            rows.post(() -> {
-                if (restoreScrollY >= 0) scroller.scrollTo(0, restoreScrollY);
-                restoreTarget.requestFocus();
-            });
-        }
+        rows.post(() -> {
+            rows.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+            if (restoreScrollY >= 0) scroller.scrollTo(0, restoreScrollY);
+            if (restoreTarget != null) restoreTarget.requestFocus();
+        });
         if (!animate) return;
 
         final float travel = 125 * density * (forward ? 1 : -1);
