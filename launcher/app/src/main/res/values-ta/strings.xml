@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Elvan TV Home</string>
+    <string name="app_name">Munnil TV</string>
     <string name="inputs">உள்ளீடுகள்</string>
     <string name="wifi">வைஃபை</string>
     <string name="settings">அமைப்புகள்</string>
@@ -158,7 +158,7 @@
     <string name="live_tv_short">நேரலை தொ.கா.</string>
     <string name="remap_title">பொத்தான் மாற்றி</string>
     <string name="remap_service_name">பொத்தான் மாற்றி</string>
-    <string name="remap_service_description">நீங்கள் அமைத்த செயல்களை இயக்க, ரிமோட்டின் பொத்தான்களை Elvan TV Home பார்க்க உதவும்.</string>
+    <string name="remap_service_description">நீங்கள் அமைத்த செயல்களை இயக்க, ரிமோட்டின் பொத்தான்களை Munnil TV பார்க்க உதவும்.</string>
     <string name="remap_allow">பொத்தான் அணுகலை அனுமதி</string>
     <string name="remap_allow_hint">ரிமோட் பொத்தான்களைப் பார்க்கத் தேவை</string>
     <string name="remap_add">பொத்தானைச் சேர்</string>
@@ -175,7 +175,8 @@
     <string name="profile_title">பயனர்கள்</string>
     <string name="profile_whos">யார் பார்ப்பது?</string>
     <string name="profile_pick_edit">மாற்ற ஒருவரைத் தேர்ந்தெடு</string>
-    <string name="profile_add">பயனரைச் சேர்</string>
+    <string name="profile_add">கணக்கு சேர்</string>
+    <string name="manage_accounts">கணக்குகளை நிர்வகி</string>
     <string name="profile_edit">பயனர்களை மாற்று</string>
     <string name="profile_done">முடிந்தது</string>
     <string name="profile_first">உங்கள் பெயர் என்ன?</string>
@@ -223,7 +224,6 @@
     <string name="legal_terms_warranty_h">இருக்கும்படியே மென்பொருள்</string>
     <string name="legal_terms_warranty_b">இந்த மென்பொருள் உத்தரவாதம் இன்றி வழங்கப்படுகிறது.</string>
     <string name="legal_oss_title">திறந்த மூல உரிமங்கள்</string>
-    <string name="continue_watching">தொடர்ந்து காண்க</string>
     <string name="profile_welcome_lead">வணக்கம்,</string>
     <string name="remap_media_group">ஊடகமும் ஒலியும்</string>
     <string name="remap_sys_group">விரைவு அமைப்புகள்</string>

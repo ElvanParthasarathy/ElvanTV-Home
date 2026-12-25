@@ -17,8 +17,8 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Direct GitHub Releases self-update installer (never used on Play Store builds). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Optional Continue Watching (Watch Next) row; never requests ACCESS_ALL_EPG_DATA. -->
-    <uses-permission android:name="android.permission.READ_TV_LISTINGS" />
+    <!-- Read already-signed-in Google accounts locally to show as TV profiles (zero cloud calls). -->
+    <uses-permission android:name="android.permission.GET_ACCOUNTS" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <!-- Needed since Android 10 to read the Wi-Fi network name for the network pill. Never requested at
          runtime: build-and-install grants it with pm grant, so lint's Android 12 "ask for COARSE with

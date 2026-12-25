@@ -406,31 +406,6 @@
             android:text="@string/done"
             android:visibility="gone"
             android:nextFocusUp="@+id/grid" />
-
-        <!-- Auto-hiding Continue watching & OTT app shelves; zero height & zero cost when empty -->
-        <ScrollView
-            android:id="@+id/continueSection"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginTop="12dp"
-            android:layout_marginStart="-56dp"
-            android:layout_marginEnd="-56dp"
-            android:scrollbars="none"
-            android:overScrollMode="never"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/continueRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingBottom="28dp"
-                android:clipChildren="false"
-                android:clipToPadding="false" />
-        </ScrollView>
     </LinearLayout>
 
     <!-- The single floating glass highlight that springs between tiles. -->

@@ -181,7 +181,7 @@
     <string name="live_tv_short">Live TV</string>
     <string name="remap_title">Button remapper</string>
     <string name="remap_service_name">Button remapper</string>
-    <string name="remap_service_description">Lets Elvan TV Home see the remote\'s buttons, to run the actions you set for them.</string>
+    <string name="remap_service_description">Lets Munnil TV see the remote\'s buttons, to run the actions you set for them.</string>
     <string name="remap_allow">Allow button access</string>
     <string name="remap_allow_hint">Needed to see the remote\'s buttons</string>
     <string name="remap_add">Add a button</string>
@@ -198,7 +198,8 @@
     <string name="profile_title">Profiles</string>
     <string name="profile_whos">Who\'s watching?</string>
     <string name="profile_pick_edit">Choose a profile to edit</string>
-    <string name="profile_add">Add profile</string>
+    <string name="profile_add">Add account</string>
+    <string name="manage_accounts">Manage accounts</string>
     <string name="profile_edit">Edit profiles</string>
     <string name="profile_done">Done</string>
     <string name="profile_first">What\'s your name?</string>
@@ -246,7 +247,6 @@
     <string name="legal_terms_warranty_h">As-is software</string>
     <string name="legal_terms_warranty_b">Provided as-is without warranty.</string>
     <string name="legal_oss_title">Open-source licences</string>
-    <string name="continue_watching">Continue watching</string>
     <string name="profile_welcome_lead">Vanakkam,</string>
     <string name="remap_media_group">Media and volume</string>
     <string name="remap_sys_group">Quick settings</string>

@@ -1,5 +1,7 @@
 package com.elvan.tvhome;
 
+import android.accounts.Account;
+import android.accounts.AccountManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -26,7 +28,7 @@ final class Profiles {
         }
     }
 
-    static final int MAX_NAME = 16;
+    static final int MAX_NAME = 32;
     private static final String PREFS = "profiles", LIST = "list", ACTIVE = "active";
 
     private Profiles() {
@@ -147,6 +149,152 @@ final class Profiles {
         String n = name == null ? "" : name.trim().replaceAll("\\s+", " ");
         if (n.length() > MAX_NAME) n = n.substring(0, MAX_NAME).trim();
         return n;
+    }
+
+    /**
+     * Replaces local profiles with signed-in Google accounts from AccountManager (zero cloud calls).
+     * Each Google account becomes a switchable profile keyed by its email address.
+     */
+    static boolean syncGoogleAccounts(Context ctx) {
+        Account[] accounts;
+        try {
+            accounts = AccountManager.get(ctx).getAccountsByType("com.google");
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+        if (accounts == null || accounts.length == 0) return false;
+        List<Profile> existing = list(ctx);
+        List<Profile> synced = new ArrayList<>();
+        for (int i = 0; i < accounts.length; i++) {
+            String email = accounts[i].name == null ? "" : accounts[i].name.trim();
+            if (email.isEmpty()) continue;
+            String id = "google:" + email.toLowerCase(java.util.Locale.ROOT);
+            Profile found = null;
+            for (Profile p : existing) {
+                if (id.equals(p.id)) {
+                    found = p;
+                    break;
+                }
+            }
+            if (found != null) {
+                synced.add(found);
+            } else {
+                String label = displayNameFromEmail(email);
+                synced.add(new Profile(id, label, i % 8, i % 8));
+            }
+        }
+        if (synced.isEmpty()) return false;
+        boolean changed = synced.size() != existing.size();
+        if (!changed) {
+            for (int i = 0; i < synced.size(); i++) {
+                if (!synced.get(i).id.equals(existing.get(i).id)) {
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        if (changed) save(ctx, synced);
+        String activeId = prefs(ctx).getString(ACTIVE, "");
+        boolean activeValid = false;
+        for (Profile p : synced) {
+            if (p.id.equals(activeId)) {
+                activeValid = true;
+                break;
+            }
+        }
+        if (!activeValid) {
+            setActive(ctx, synced.get(0).id);
+            markChosen(ctx);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private static String displayNameFromEmail(String email) {
+        int at = email.indexOf('@');
+        String local = (at > 0 ? email.substring(0, at) : email)
+                .replaceAll("[._+-]+", " ")
+                .trim();
+        if (local.isEmpty()) return clean(email);
+        StringBuilder sb = new StringBuilder();
+        for (String part : local.split("\\s+")) {
+            if (part.isEmpty()) continue;
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(Character.toUpperCase(part.charAt(0)));
+            if (part.length() > 1) sb.append(part.substring(1));
+        }
+        return clean(sb.toString());
+    }
+
+    /** Saves a Google Sign-In profile (full name + email) and caches its photo locally on disk. */
+    static Profile saveGoogleProfile(Context ctx, String email, String displayName, String photoUrl, Runnable onPhotoSaved) {
+        String cleanEmail = email == null ? "" : email.trim();
+        String id = "google:" + cleanEmail.toLowerCase(java.util.Locale.ROOT);
+        String name = (displayName == null || displayName.trim().isEmpty())
+                ? displayNameFromEmail(cleanEmail) : clean(displayName);
+        List<Profile> all = list(ctx);
+        Profile saved = null;
+        for (int i = 0; i < all.size(); i++) {
+            if (id.equals(all.get(i).id)) {
+                Profile old = all.get(i);
+                saved = new Profile(id, name, old.shape, old.color);
+                all.set(i, saved);
+                break;
+            }
+        }
+        if (saved == null) {
+            saved = new Profile(id, name, all.size() % 8, all.size() % 8);
+            all.add(saved);
+        }
+        save(ctx, all);
+        setActive(ctx, id);
+        markChosen(ctx);
+        if (photoUrl != null && photoUrl.startsWith("https://")) {
+            final java.io.File out = photoFile(ctx, id);
+            new Thread(() -> {
+                try {
+                    java.net.HttpURLConnection conn = (java.net.HttpURLConnection) new java.net.URL(photoUrl).openConnection();
+                    conn.setConnectTimeout(5000);
+                    conn.setReadTimeout(8000);
+                    try (java.io.InputStream in = conn.getInputStream();
+                         java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) {
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = in.read(buf)) >= 0) fos.write(buf, 0, n);
+                    } finally {
+                        conn.disconnect();
+                    }
+                    if (onPhotoSaved != null) onPhotoSaved.run();
+                } catch (Exception ignored) {}
+            }).start();
+        }
+        return saved;
+    }
+
+    static java.io.File photoFile(Context ctx, String id) {
+        return new java.io.File(ctx.getFilesDir(), "avatar_" + Math.abs(id.hashCode()) + ".img");
+    }
+
+    /** Returns circular-cropped cached Google profile photo when present, else the vector ProfileAvatar. */
+    static android.graphics.drawable.Drawable loadAvatarDrawable(Context ctx, Profile p, int sizePx) {
+        java.io.File f = photoFile(ctx, p.id);
+        if (f.exists() && f.length() > 0) {
+            try {
+                android.graphics.Bitmap raw = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath());
+                if (raw != null) {
+                    android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888);
+                    android.graphics.Canvas c = new android.graphics.Canvas(out);
+                    android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+                    c.drawCircle(sizePx / 2f, sizePx / 2f, sizePx / 2f, paint);
+                    paint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+                    android.graphics.Rect dst = new android.graphics.Rect(0, 0, sizePx, sizePx);
+                    c.drawBitmap(raw, null, dst, paint);
+                    raw.recycle();
+                    return new android.graphics.drawable.BitmapDrawable(ctx.getResources(), out);
+                }
+            } catch (Exception ignored) {}
+        }
+        return new ProfileAvatar(ctx, p.shape, p.color, sizePx);
     }
 
     private static SharedPreferences prefs(Context ctx) {

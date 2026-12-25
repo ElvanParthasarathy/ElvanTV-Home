@@ -37,6 +37,7 @@ final class ProfilePicker extends FrameLayout {
 
     private static final int BG = 0xFF0D0D0F, TEXT = 0xFFE8EAED, DIM = 0xFF9AA0A6, ACCENT = 0xFFE8EAED;
     private final Listener listener;
+    private final Runnable onAddGoogleAccount;
     private final float d;
     private boolean editMode;
     /** Editor state. */
@@ -48,10 +49,20 @@ final class ProfilePicker extends FrameLayout {
     private View previewHost;
 
     ProfilePicker(Context context, Listener listener) {
+        this(context, listener, null);
+    }
+
+    ProfilePicker(Context context, Listener listener, Runnable onAddGoogleAccount) {
         super(context);
         this.listener = listener;
+        this.onAddGoogleAccount = onAddGoogleAccount;
         this.d = context.getResources().getDisplayMetrics().density;
-        setBackgroundColor(BG);
+        android.graphics.drawable.GradientDrawable backdrop = new android.graphics.drawable.GradientDrawable();
+        backdrop.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        backdrop.setGradientCenter(0.5f, 0.35f);
+        backdrop.setGradientRadius(680 * d);
+        backdrop.setColors(new int[]{0xFF17181B, 0xFF101012, 0xFF0C0C0D});
+        setBackground(backdrop);
         setClickable(true);
         setFocusable(false);
         setDescendantFocusability(FOCUS_AFTER_DESCENDANTS);
@@ -87,8 +98,7 @@ final class ProfilePicker extends FrameLayout {
         fromSettings = false;
         waitingToShow = false;
         setAlpha(1f);
-        if (Profiles.list(getContext()).isEmpty()) showEditor(null, true);
-        else showChooser();
+        showChooser();
     }
 
     private boolean waitingToShow;
@@ -170,27 +180,48 @@ final class ProfilePicker extends FrameLayout {
         View first = null;
         Profiles.Profile active = Profiles.active(getContext());
         for (Profiles.Profile p : Profiles.list(getContext())) {
-            View tile = tile(new ProfileAvatar(getContext(), p.shape, p.color, 0), p.name, false);
-            tile.setOnClickListener(v -> {
-                if (editMode) showEditor(p, false);
-                else choose(p);
-            });
+            android.graphics.drawable.Drawable avatar = Profiles.loadAvatarDrawable(getContext(), p, (int) (108 * d));
+            View tile = tile(avatar, p.name, false);
+            tile.setOnClickListener(v -> choose(p));
             tiles.put(p.id, tile);
-            row.addView(tile, new LinearLayout.LayoutParams((int) (140 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+            row.addView(tile, new LinearLayout.LayoutParams((int) (128 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
             if (active != null && p.id.equals(active.id)) first = tile;
             else if (first == null && active == null) first = tile;
         }
         View add = tile(null, getContext().getString(R.string.profile_add), true);
-        add.setOnClickListener(v -> showEditor(null, false));
-        row.addView(add, new LinearLayout.LayoutParams((int) (140 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
+        add.setOnClickListener(v -> {
+            if (onAddGoogleAccount != null) onAddGoogleAccount.run();
+        });
+        row.addView(add, new LinearLayout.LayoutParams((int) (128 * d), ViewGroup.LayoutParams.WRAP_CONTENT));
         col.addView(row, lp(0, 0, 0, 40));
 
-        TextView pill = button(getContext().getString(editMode ? R.string.profile_done : R.string.profile_edit));
+        TextView pill = button(getContext().getString(R.string.manage_accounts));
         pill.setOnClickListener(v -> {
-            editMode = !editMode;
-            showChooser();
+            String[][] targets = {
+                    {"com.android.tv.settings", "com.android.tv.settings.accounts.AccountSyncActivity"},
+                    {"com.android.tv.settings", "com.android.tv.settings.accounts.AccountsActivity"},
+            };
+            for (String[] t : targets) {
+                try {
+                    getContext().startActivity(new android.content.Intent()
+                            .setClassName(t[0], t[1])
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                    return;
+                } catch (Exception ignored) {}
+            }
+            try {
+                getContext().startActivity(new android.content.Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored) {
+                try {
+                    getContext().startActivity(new android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (Exception ignored2) {}
+            }
         });
-        col.addView(pill, new LinearLayout.LayoutParams((int) (240 * d), (int) (46 * d)));
+        pill.setPadding((int) (28 * d), 0, (int) (28 * d), 0);
+        pill.setMinWidth((int) (200 * d));
+        col.addView(pill, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (46 * d)));
         addView(col, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         unclip(this);
         (first != null ? first : add).requestFocus();
@@ -236,7 +267,15 @@ final class ProfilePicker extends FrameLayout {
         face.getLocationInWindow(f);
         getLocationInWindow(me);
         final int w = face.getWidth(), h = face.getHeight();
-        final AvatarView big = new AvatarView(getContext(), p.shape, p.color, false);
+        final android.graphics.drawable.Drawable bigDraw = Profiles.loadAvatarDrawable(getContext(), p, w);
+        final View big;
+        if (bigDraw instanceof ProfileAvatar) {
+            big = new AvatarView(getContext(), p.shape, p.color, false);
+        } else {
+            android.widget.ImageView iv = new android.widget.ImageView(getContext());
+            iv.setImageDrawable(bigDraw);
+            big = iv;
+        }
         LayoutParams lp = new LayoutParams(w, h);
         lp.leftMargin = f[0] - me[0];
         lp.topMargin = f[1] - me[1];
@@ -498,7 +537,7 @@ final class ProfilePicker extends FrameLayout {
     }
 
     /** One person in the list: the avatar and the name under it; the "add" tile has a plus instead. */
-    private View tile(ProfileAvatar avatar, String name, boolean plus) {
+    private View tile(android.graphics.drawable.Drawable avatar, String name, boolean plus) {
         LinearLayout t = new LinearLayout(getContext());
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -506,20 +545,152 @@ final class ProfilePicker extends FrameLayout {
         t.setClickable(true);
         t.setClipChildren(false);
         t.setClipToPadding(false);
-        AvatarView v = plus ? new AvatarView(getContext(), -1, 0, false) : null;
-        View face = plus ? v : new AvatarView(getContext(), avatar);
+        View face;
+        final View ringView;
+        final View glowView;
+        if (plus) {
+            FrameLayout wrap = new FrameLayout(getContext());
+            wrap.setClipChildren(false);
+            View glow = new View(getContext());
+            glow.setBackground(makeRadialGlow(0x66FFFFFF));
+            glow.setAlpha(0f);
+            int gp = (int) (16 * d);
+            wrap.addView(glow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(-gp, -gp, -gp, -gp);
+            }});
+            View circle = new View(getContext());
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bg.setColor(0xFF28292D);
+            circle.setBackground(bg);
+            wrap.addView(circle, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            android.widget.ImageView plusIcon = new android.widget.ImageView(getContext());
+            plusIcon.setImageResource(R.drawable.ic_menu_add);
+            plusIcon.setColorFilter(0xFFE8EAED);
+            int iconPad = (int) (34 * d);
+            wrap.addView(plusIcon, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(iconPad, iconPad, iconPad, iconPad);
+            }});
+            wrap.setTag(new Object[]{bg, plusIcon});
+            face = wrap;
+            ringView = null;
+            glowView = glow;
+        } else if (avatar instanceof ProfileAvatar) {
+            FrameLayout wrap = new FrameLayout(getContext());
+            wrap.setClipChildren(false);
+            View glow = new View(getContext());
+            glow.setBackground(makeRadialGlow(0x66FFFFFF));
+            glow.setAlpha(0f);
+            int gp = (int) (16 * d);
+            wrap.addView(glow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(-gp, -gp, -gp, -gp);
+            }});
+            wrap.addView(new AvatarView(getContext(), (ProfileAvatar) avatar),
+                    new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            face = wrap;
+            ringView = null;
+            glowView = glow;
+        } else {
+            FrameLayout wrap = new FrameLayout(getContext());
+            wrap.setClipChildren(false);
+            int glowColor = sampleGlowColor(avatar);
+            View glow = new View(getContext());
+            glow.setBackground(makeRadialGlow(glowColor));
+            glow.setAlpha(0f);
+            int gp = (int) (16 * d);
+            wrap.addView(glow, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(-gp, -gp, -gp, -gp);
+            }});
+            android.widget.ImageView iv = new android.widget.ImageView(getContext());
+            iv.setImageDrawable(avatar);
+            iv.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            int pad = (int) (4 * d);
+            wrap.addView(iv, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(pad, pad, pad, pad);
+            }});
+            View restRing = new View(getContext());
+            restRing.setBackgroundResource(R.drawable.avatar_rest_ring);
+            wrap.addView(restRing, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) {{
+                setMargins(pad, pad, pad, pad);
+            }});
+            View ring = new View(getContext());
+            ring.setBackgroundResource(R.drawable.avatar_focus_ring);
+            ring.setAlpha(0f);
+            wrap.addView(ring, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            face = wrap;
+            ringView = ring;
+            glowView = glow;
+        }
         t.addView(face, new LinearLayout.LayoutParams((int) (104 * d), (int) (104 * d)) {{ topMargin = (int) (6 * d); }});
-        TextView label = label(name, 16, DIM, false);
+        TextView label = label(shortLabel(name), 16, DIM, false);
         label.setSingleLine(true);
+        label.setGravity(Gravity.CENTER_HORIZONTAL);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT) {{ topMargin = (int) (10 * d); }});
         t.setOnFocusChangeListener((x, f) -> {
-            face.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(140).start();
+            face.animate().scaleX(f ? 1.12f : 1f).scaleY(f ? 1.12f : 1f).setDuration(120).start();
+            if (ringView != null) ringView.animate().alpha(f ? 1f : 0f).setDuration(120).start();
+            if (glowView != null) glowView.animate().alpha(f ? 1f : 0f).setDuration(120).start();
+            if (plus && face.getTag() instanceof Object[]) {
+                Object[] parts = (Object[]) face.getTag();
+                android.graphics.drawable.GradientDrawable bg = (android.graphics.drawable.GradientDrawable) parts[0];
+                android.widget.ImageView plusIcon = (android.widget.ImageView) parts[1];
+                bg.setColor(f ? 0xFFE8EAED : 0xFF28292D);
+                plusIcon.setColorFilter(f ? 0xFF1A1B1E : 0xFFE8EAED);
+            }
             label.setTextColor(f ? TEXT : DIM);
             face.setSelected(f);
             face.invalidate();
         });
         return t;
+    }
+
+    private static String shortLabel(String name) {
+        if (name == null) return "";
+        String t = name.trim();
+        if (t.length() <= 13) return t;
+        int space = t.indexOf(' ');
+        return space > 0 ? t.substring(0, space) : t;
+    }
+
+    private android.graphics.drawable.GradientDrawable makeRadialGlow(int color) {
+        android.graphics.drawable.GradientDrawable gd = new android.graphics.drawable.GradientDrawable();
+        gd.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        gd.setGradientRadius(68 * d);
+        int soft = (color & 0x00FFFFFF) | 0x4D000000;
+        gd.setColors(new int[]{soft, soft & 0x00FFFFFF});
+        return gd;
+    }
+
+    /** Picks a soft ambient glow color from the avatar photo, or crisp white if dark/monochrome. */
+    private static int sampleGlowColor(android.graphics.drawable.Drawable d) {
+        if (d instanceof android.graphics.drawable.BitmapDrawable) {
+            android.graphics.Bitmap bmp = ((android.graphics.drawable.BitmapDrawable) d).getBitmap();
+            if (bmp != null && !bmp.isRecycled()) {
+                float[] hsv = new float[3];
+                int stepX = Math.max(1, bmp.getWidth() / 12);
+                int stepY = Math.max(1, bmp.getHeight() / 12);
+                long rSum = 0, gSum = 0, bSum = 0, count = 0;
+                for (int y = 0; y < bmp.getHeight(); y += stepY) {
+                    for (int x = 0; x < bmp.getWidth(); x += stepX) {
+                        int c = bmp.getPixel(x, y);
+                        if (Color.alpha(c) < 128) continue;
+                        Color.colorToHSV(c, hsv);
+                        if (hsv[1] > 0.25f && hsv[2] > 0.25f) {
+                            rSum += Color.red(c);
+                            gSum += Color.green(c);
+                            bSum += Color.blue(c);
+                            count++;
+                        }
+                    }
+                }
+                if (count > 0) {
+                    return Color.argb(0x88, (int) (rSum / count), (int) (gSum / count), (int) (bSum / count));
+                }
+            }
+        }
+        return 0x66FFFFFF;
     }
 
     private TextView button(String text) {

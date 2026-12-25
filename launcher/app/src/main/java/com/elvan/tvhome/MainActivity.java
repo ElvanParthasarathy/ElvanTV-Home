@@ -814,7 +814,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         restartIdleClock();
         promptsPaused = false;
-        refreshContinueWatching();
+        Profiles.syncGoogleAccounts(this);
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
             case REBUILD:
@@ -2285,16 +2285,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 btnDoneReorder.requestFocus();
                 return true;
             }
-            View section = findViewById(R.id.continueSection);
-            LinearLayout cRow = findViewById(R.id.continueRow);
-            if (!reordering && section != null && section.getVisibility() == View.VISIBLE
-                    && cRow != null && cRow.getChildCount() > 0) {
-                hideGlass();
-                View firstCard = cRow.findViewWithTag("shelf_first_card");
-                if (firstCard != null) firstCard.requestFocus();
-                else cRow.getChildAt(0).requestFocus();
-                return true;
-            }
             return true; // single row: no rows below
         }
         return false;
@@ -3597,7 +3587,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (inUse != null) {
             ImageView personIcon = selfProfile[0].findViewById(R.id.icon);
             personIcon.setImageTintList(null);
-            personIcon.setImageDrawable(new ProfileAvatar(this, inUse.shape, inUse.color, (int) (44 * density)));
+            personIcon.setImageDrawable(Profiles.loadAvatarDrawable(this, inUse, (int) (44 * density)));
         }
         Profiles.Profile current = Profiles.active(this);
         if (current != null) setRowStatus(selfProfile[0], current.name);
@@ -3867,12 +3857,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ProfilePicker profilePicker;
     private TextView btnProfile;
 
-    /** At start: show profile selection on boot so the user can choose their profile. */
+    /** At start: if no accounts exist yet, launch Google Sign-In directly; else show "Who's watching?". */
     private void startProfileFlow() {
+        Profiles.syncGoogleAccounts(this);
         if (!profileChosen) {
             java.util.List<Profiles.Profile> all = Profiles.list(this);
-            if (!all.isEmpty() && Profiles.chosenThisBoot(this)) {
-                // Android restarted the launcher (memory) after this start of the TV's choice was made: no questions.
+            if (all.isEmpty()) {
+                getWindow().getDecorView().post(() -> openAddGoogleAccount(false));
+                return;
+            }
+            if (Profiles.chosenThisBoot(this)) {
                 profileChosen = true;
             } else {
                 showProfilePicker(false, null, true);
@@ -3892,7 +3886,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 // The picture fills the round button (it is a person, not an icon), so it is bigger than the others.
                 btnProfile.setPadding((int) (4 * density), 0, (int) (4 * density), 0);
                 btnProfile.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                        new ProfileAvatar(this, p.shape, p.color, (int) (34 * density)), null, null, null);
+                        Profiles.loadAvatarDrawable(this, p, (int) (34 * density)), null, null, null);
                 btnProfile.setCompoundDrawableTintList(null);
                 btnProfile.setContentDescription(p.name);
             } else {
@@ -3941,7 +3935,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
                 root.post(() -> focusTile(Math.min(Math.max(0, lastFocused), Math.max(0, adapter.appCount() - 1))));
             }).start();
-        });
+        }, () -> openSystemAddAccount());
         host.addView(profilePicker, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (editor) profilePicker.startEdit(target);
         else profilePicker.start(atLaunch);
@@ -3978,20 +3972,94 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             pageReturnIndex = profilesSettingsIndex;
             swapPanelContent(panel, getString(R.string.settings), false, () -> fillSettingsRows(panel, popup));
         };
+        Profiles.syncGoogleAccounts(this);
         Profiles.Profile active = Profiles.active(this);
         for (Profiles.Profile p : Profiles.list(this)) {
             View row = addMenuRow(rows, popup, R.drawable.ic_menu_person, p.name, () -> {
-                pageReturnIndex = -1;
-                swapPanelContent(panel, p.name, true, () -> fillProfileActions(panel, popup, p));
-            }, false);
+                if (active == null || !active.id.equals(p.id)) {
+                    Profiles.setActive(this, p.id);
+                    Profiles.markChosen(this);
+                    recreate();
+                }
+            }, true);
             ImageView icon = row.findViewById(R.id.icon);
             icon.setImageTintList(null);
-            icon.setImageDrawable(new ProfileAvatar(this, p.shape, p.color, (int) (44 * density)));
+            icon.setImageDrawable(Profiles.loadAvatarDrawable(this, p, (int) (44 * density)));
             row.getLayoutParams().height = h;
-            if (active != null && active.id.equals(p.id)) setRowStatus(row, getString(R.string.profile_current));
+            String email = p.id.startsWith("google:") ? p.id.substring("google:".length()) : "";
+            if (active != null && active.id.equals(p.id)) {
+                setRowStatus(row, email.isEmpty() ? getString(R.string.profile_current) : email + " · " + getString(R.string.profile_current));
+            } else if (!email.isEmpty()) {
+                setRowStatus(row, email);
+            }
         }
-        View add = addMenuRow(rows, popup, R.drawable.ic_menu_person, getString(R.string.profile_add), () -> showProfilePicker(true, null));
+        View add = addMenuRow(rows, popup, R.drawable.ic_menu_add, getString(R.string.profile_add), () -> openSystemAddAccount());
         add.getLayoutParams().height = h;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_GOOGLE_SIGN_IN) {
+            if (resultCode != RESULT_OK || data == null) return; // user pressed Back — cancel silently
+            try {
+                com.google.android.gms.tasks.Task<com.google.android.gms.auth.api.signin.GoogleSignInAccount> task =
+                        com.google.android.gms.auth.api.signin.GoogleSignIn.getSignedInAccountFromIntent(data);
+                com.google.android.gms.auth.api.signin.GoogleSignInAccount acct =
+                        task.getResult(com.google.android.gms.common.api.ApiException.class);
+                if (acct != null && acct.getEmail() != null) {
+                    String photo = acct.getPhotoUrl() != null ? acct.getPhotoUrl().toString() : null;
+                    Profiles.saveGoogleProfile(this, acct.getEmail(), acct.getDisplayName(), photo,
+                            () -> runOnUiThread(() -> applyProfile()));
+                    applyProfile();
+                    recreate();
+                }
+            } catch (Exception ignored) {
+                // Silent cancel/failure avoids noisy error toasts on Back
+            }
+        }
+    }
+
+    private static final int REQ_GOOGLE_SIGN_IN = 9101;
+
+    private void openAddGoogleAccount(boolean forceChooser) {
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignInOptions gso =
+                    new com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(
+                            com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN)
+                            .requestEmail()
+                            .requestProfile()
+                            .build();
+            com.google.android.gms.auth.api.signin.GoogleSignInClient client =
+                    com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this, gso);
+            if (forceChooser) {
+                client.signOut().addOnCompleteListener(t -> {
+                    try {
+                        startActivityForResult(client.getSignInIntent(), REQ_GOOGLE_SIGN_IN);
+                    } catch (Exception ignored) {
+                        openSystemAddAccount();
+                    }
+                });
+            } else {
+                startActivityForResult(client.getSignInIntent(), REQ_GOOGLE_SIGN_IN);
+            }
+            return;
+        } catch (Exception ignored) {}
+        openSystemAddAccount();
+    }
+
+    private void openSystemAddAccount() {
+        Intent intent = new Intent(android.provider.Settings.ACTION_ADD_ACCOUNT);
+        intent.putExtra(android.provider.Settings.EXTRA_ACCOUNT_TYPES, new String[]{"com.google"});
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(intent);
+        } catch (Exception ignored) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_SYNC_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Exception ignored2) {}
+        }
     }
 
     /** Every app of the TV, ticked when this person sees it on Home. */
@@ -4648,169 +4716,6 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * The clock reads the way the language writes it: where the day period (AM/PM) comes before the time, as in Tamil
      * ("பிற்பகல் 1:30"), it is shown before it; elsewhere after. Both have the time's size.
      */
-    private int continueGen;
-
-    /** Queries Android TV Watch Next + OTT preview_program channels once on resume. Hides when empty. */
-    private void refreshContinueWatching() {
-        final View section = findViewById(R.id.continueSection);
-        final LinearLayout container = findViewById(R.id.continueRow);
-        if (section == null || container == null) return;
-        final int gen = ++continueGen;
-        new Thread(() -> {
-            final WatchNextLoader.Snapshot snap = WatchNextLoader.loadAll(this);
-            runOnUiThread(() -> {
-                if (gen != continueGen || isFinishing() || isDestroyed()) return;
-                LinearLayout.LayoutParams titleLp = (LinearLayout.LayoutParams) sectionTitle.getLayoutParams();
-                if (snap.isEmpty() || reordering) {
-                    section.setVisibility(View.GONE);
-                    container.removeAllViews();
-                    int normalTop = (int) (96 * density);
-                    if (titleLp.topMargin != normalTop) {
-                        titleLp.topMargin = normalTop;
-                        sectionTitle.setLayoutParams(titleLp);
-                    }
-                    return;
-                }
-                int compactTop = (int) (30 * density);
-                if (titleLp.topMargin != compactTop) {
-                    titleLp.topMargin = compactTop;
-                    sectionTitle.setLayoutParams(titleLp);
-                }
-                container.removeAllViews();
-                boolean isFirstShelf = true;
-                if (!snap.watchNext.isEmpty()) {
-                    addContentShelf(container, getString(R.string.continue_watching), snap.watchNext, isFirstShelf, gen);
-                    isFirstShelf = false;
-                }
-                for (WatchNextLoader.Shelf shelf : snap.channels) {
-                    addContentShelf(container, shelf.title, shelf.items, isFirstShelf, gen);
-                    isFirstShelf = false;
-                }
-                section.setVisibility(View.VISIBLE);
-            });
-        }).start();
-    }
-
-    private void addContentShelf(LinearLayout container, String headingText,
-                                 List<WatchNextLoader.Item> items, boolean isFirstShelf, int gen) {
-        int sidePad = (int) (56 * density);
-        TextView heading = new TextView(this);
-        heading.setText(headingText);
-        heading.setTextColor(0xE6FFFFFF);
-        heading.setTextSize(17f);
-        heading.setSingleLine(true);
-        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        heading.setPadding(sidePad, (int) ((isFirstShelf ? 8 : 18) * density), sidePad, (int) (8 * density));
-        container.addView(heading);
-
-        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
-        hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        hsv.setClipToPadding(false);
-        hsv.setClipChildren(false);
-        hsv.setPadding(sidePad, (int) (4 * density), sidePad, (int) (6 * density));
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setClipChildren(false);
-        row.setClipToPadding(false);
-        hsv.addView(row);
-        container.addView(hsv);
-
-        int cardW = (int) (176 * density);
-        int cardH = (int) (99 * density);
-        int gap = (int) (14 * density);
-        for (int i = 0; i < items.size(); i++) {
-            final WatchNextLoader.Item item = items.get(i);
-            LinearLayout wrap = new LinearLayout(this);
-            wrap.setOrientation(LinearLayout.VERTICAL);
-            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
-            wlp.setMarginEnd(gap);
-            wrap.setLayoutParams(wlp);
-            wrap.setFocusable(true);
-            wrap.setClickable(true);
-            wrap.setClipChildren(false);
-            if (isFirstShelf) {
-                wrap.setNextFocusUpId(R.id.grid);
-                if (i == 0) wrap.setTag("shelf_first_card");
-            }
-
-            FrameLayout poster = new FrameLayout(this);
-            poster.setBackgroundResource(R.drawable.watch_next_card_bg);
-            poster.setClipToOutline(true);
-            poster.setPadding((int) (2 * density), (int) (2 * density), (int) (2 * density), (int) (2 * density));
-            wrap.addView(poster, new LinearLayout.LayoutParams(cardW, cardH));
-
-            ImageView img = new ImageView(this);
-            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            poster.addView(img, new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-            if (item.durationMs > 0 && item.positionMs > 0) {
-                float frac = Math.max(0.03f, Math.min(1f, item.positionMs / (float) item.durationMs));
-                View track = new View(this);
-                track.setBackgroundColor(0x66000000);
-                FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * density), android.view.Gravity.BOTTOM);
-                poster.addView(track, tlp);
-
-                View bar = new View(this);
-                bar.setBackgroundColor(0xFFE8EAED);
-                FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
-                        Math.round(cardW * frac), (int) (3 * density), android.view.Gravity.BOTTOM | android.view.Gravity.START);
-                poster.addView(bar, blp);
-            }
-
-            TextView title = new TextView(this);
-            title.setText(item.title);
-            title.setTextColor(0xFFE8EAED);
-            title.setTextSize(13f);
-            title.setSingleLine(true);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            title.setPadding((int) (2 * density), (int) (6 * density), (int) (2 * density), 0);
-            wrap.addView(title);
-
-            if (!item.appLabel.isEmpty()) {
-                TextView sub = new TextView(this);
-                sub.setText(item.appLabel);
-                sub.setTextColor(0x99E8EAED);
-                sub.setTextSize(11f);
-                sub.setSingleLine(true);
-                sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                sub.setPadding((int) (2 * density), 0, (int) (2 * density), 0);
-                wrap.addView(sub);
-            }
-
-            wrap.setOnFocusChangeListener((v, focused) -> {
-                if (focused) hideGlass();
-                poster.setSelected(focused);
-                v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(140).start();
-            });
-            wrap.setOnClickListener(v -> {
-                try {
-                    Intent launch = Intent.parseUri(item.intentUri, Intent.URI_INTENT_SCHEME);
-                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(launch);
-                } catch (Exception ignored) {
-                    if (!item.packageName.isEmpty()) {
-                        Intent fallback = getPackageManager().getLeanbackLaunchIntentForPackage(item.packageName);
-                        if (fallback != null) startActivity(fallback);
-                    }
-                }
-            });
-            row.addView(wrap);
-
-            if (!item.posterUri.isEmpty()) {
-                new Thread(() -> {
-                    final Bitmap bmp = WatchNextLoader.loadThumb(this, item.posterUri);
-                    if (bmp != null) runOnUiThread(() -> {
-                        if (gen == continueGen) img.setImageBitmap(bmp);
-                    });
-                }).start();
-            }
-        }
-    }
-
     private void applyTimeOrder() {
         View clock = findViewById(R.id.clock);
         View period = findViewById(R.id.ampm);
