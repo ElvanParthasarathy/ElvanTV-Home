@@ -2285,6 +2285,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 btnDoneReorder.requestFocus();
                 return true;
             }
+            View section = findViewById(R.id.continueSection);
+            LinearLayout cRow = findViewById(R.id.continueRow);
+            if (!reordering && section != null && section.getVisibility() == View.VISIBLE
+                    && cRow != null && cRow.getChildCount() > 0) {
+                hideGlass();
+                cRow.getChildAt(0).requestFocus();
+                return true;
+            }
             return true; // single row: no rows below
         }
         return false;
@@ -4728,6 +4736,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     }
 
                     wrap.setOnFocusChangeListener((v, focused) -> {
+                        if (focused) hideGlass();
                         poster.setSelected(focused);
                         v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(140).start();
                     });
