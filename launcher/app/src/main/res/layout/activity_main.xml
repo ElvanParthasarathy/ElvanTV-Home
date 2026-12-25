@@ -407,45 +407,30 @@
             android:visibility="gone"
             android:nextFocusUp="@+id/grid" />
 
-        <!-- Auto-hiding Continue watching (Watch Next) row; zero height & zero cost when empty -->
-        <LinearLayout
+        <!-- Auto-hiding Continue watching & OTT app shelves; zero height & zero cost when empty -->
+        <ScrollView
             android:id="@+id/continueSection"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="22dp"
-            android:orientation="vertical"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:layout_marginStart="-56dp"
+            android:layout_marginEnd="-56dp"
+            android:scrollbars="none"
+            android:overScrollMode="never"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/continue_watching"
-                android:textColor="#E6FFFFFF"
-                android:textSize="17sp"
-                android:fontFamily="@string/font_medium" />
-
-            <HorizontalScrollView
+            <LinearLayout
+                android:id="@+id/continueRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:layout_marginStart="-56dp"
-                android:layout_marginEnd="-56dp"
-                android:paddingStart="56dp"
-                android:paddingEnd="56dp"
-                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingBottom="28dp"
                 android:clipChildren="false"
-                android:scrollbars="none"
-                android:overScrollMode="never">
-
-                <LinearLayout
-                    android:id="@+id/continueRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:clipChildren="false"
-                    android:clipToPadding="false" />
-            </HorizontalScrollView>
-        </LinearLayout>
+                android:clipToPadding="false" />
+        </ScrollView>
     </LinearLayout>
 
     <!-- The single floating glass highlight that springs between tiles. -->

@@ -2290,7 +2290,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!reordering && section != null && section.getVisibility() == View.VISIBLE
                     && cRow != null && cRow.getChildCount() > 0) {
                 hideGlass();
-                cRow.getChildAt(0).requestFocus();
+                View firstCard = cRow.findViewWithTag("shelf_first_card");
+                if (firstCard != null) firstCard.requestFocus();
+                else cRow.getChildAt(0).requestFocus();
                 return true;
             }
             return true; // single row: no rows below
@@ -4648,20 +4650,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private int continueGen;
 
-    /** Queries Android TV Watch Next once on resume (background thread). Hides completely when empty. */
+    /** Queries Android TV Watch Next + OTT preview_program channels once on resume. Hides when empty. */
     private void refreshContinueWatching() {
         final View section = findViewById(R.id.continueSection);
-        final LinearLayout row = findViewById(R.id.continueRow);
-        if (section == null || row == null) return;
+        final LinearLayout container = findViewById(R.id.continueRow);
+        if (section == null || container == null) return;
         final int gen = ++continueGen;
         new Thread(() -> {
-            final List<WatchNextLoader.Item> items = WatchNextLoader.query(this);
+            final WatchNextLoader.Snapshot snap = WatchNextLoader.loadAll(this);
             runOnUiThread(() -> {
                 if (gen != continueGen || isFinishing() || isDestroyed()) return;
                 LinearLayout.LayoutParams titleLp = (LinearLayout.LayoutParams) sectionTitle.getLayoutParams();
-                if (items.isEmpty() || reordering) {
+                if (snap.isEmpty() || reordering) {
                     section.setVisibility(View.GONE);
-                    row.removeAllViews();
+                    container.removeAllViews();
                     int normalTop = (int) (96 * density);
                     if (titleLp.topMargin != normalTop) {
                         titleLp.topMargin = normalTop;
@@ -4669,103 +4671,144 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     }
                     return;
                 }
-                int compactTop = (int) (42 * density);
+                int compactTop = (int) (30 * density);
                 if (titleLp.topMargin != compactTop) {
                     titleLp.topMargin = compactTop;
                     sectionTitle.setLayoutParams(titleLp);
                 }
-                row.removeAllViews();
-                int cardW = (int) (176 * density);
-                int cardH = (int) (99 * density);
-                int gap = (int) (14 * density);
-                for (WatchNextLoader.Item item : items) {
-                    LinearLayout wrap = new LinearLayout(this);
-                    wrap.setOrientation(LinearLayout.VERTICAL);
-                    LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    wlp.setMarginEnd(gap);
-                    wrap.setLayoutParams(wlp);
-                    wrap.setFocusable(true);
-                    wrap.setClickable(true);
-                    wrap.setClipChildren(false);
-                    wrap.setNextFocusUpId(R.id.grid);
-
-                    FrameLayout poster = new FrameLayout(this);
-                    poster.setBackgroundResource(R.drawable.watch_next_card_bg);
-                    poster.setClipToOutline(true);
-                    poster.setPadding((int) (2 * density), (int) (2 * density), (int) (2 * density), (int) (2 * density));
-                    wrap.addView(poster, new LinearLayout.LayoutParams(cardW, cardH));
-
-                    ImageView img = new ImageView(this);
-                    img.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                    poster.addView(img, new FrameLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-                    if (item.durationMs > 0 && item.positionMs > 0) {
-                        float frac = Math.max(0.03f, Math.min(1f, item.positionMs / (float) item.durationMs));
-                        View track = new View(this);
-                        track.setBackgroundColor(0x66000000);
-                        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * density), android.view.Gravity.BOTTOM);
-                        poster.addView(track, tlp);
-
-                        View bar = new View(this);
-                        bar.setBackgroundColor(0xFFE8EAED);
-                        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
-                                Math.round(cardW * frac), (int) (3 * density), android.view.Gravity.BOTTOM | android.view.Gravity.START);
-                        poster.addView(bar, blp);
-                    }
-
-                    TextView title = new TextView(this);
-                    title.setText(item.title);
-                    title.setTextColor(0xFFE8EAED);
-                    title.setTextSize(13f);
-                    title.setSingleLine(true);
-                    title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                    title.setPadding((int) (2 * density), (int) (6 * density), (int) (2 * density), 0);
-                    wrap.addView(title);
-
-                    if (!item.appLabel.isEmpty()) {
-                        TextView sub = new TextView(this);
-                        sub.setText(item.appLabel);
-                        sub.setTextColor(0x99E8EAED);
-                        sub.setTextSize(11f);
-                        sub.setSingleLine(true);
-                        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                        sub.setPadding((int) (2 * density), 0, (int) (2 * density), 0);
-                        wrap.addView(sub);
-                    }
-
-                    wrap.setOnFocusChangeListener((v, focused) -> {
-                        if (focused) hideGlass();
-                        poster.setSelected(focused);
-                        v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(140).start();
-                    });
-                    wrap.setOnClickListener(v -> {
-                        try {
-                            Intent launch = Intent.parseUri(item.intentUri, Intent.URI_INTENT_SCHEME);
-                            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            startActivity(launch);
-                        } catch (Exception ignored) {
-                            if (!item.packageName.isEmpty()) {
-                                Intent fallback = getPackageManager().getLeanbackLaunchIntentForPackage(item.packageName);
-                                if (fallback != null) startActivity(fallback);
-                            }
-                        }
-                    });
-                    row.addView(wrap);
-
-                    if (!item.posterUri.isEmpty()) {
-                        new Thread(() -> {
-                            final Bitmap bmp = WatchNextLoader.loadThumb(this, item.posterUri);
-                            if (bmp != null) runOnUiThread(() -> {
-                                if (gen == continueGen) img.setImageBitmap(bmp);
-                            });
-                        }).start();
-                    }
+                container.removeAllViews();
+                boolean isFirstShelf = true;
+                if (!snap.watchNext.isEmpty()) {
+                    addContentShelf(container, getString(R.string.continue_watching), snap.watchNext, isFirstShelf, gen);
+                    isFirstShelf = false;
+                }
+                for (WatchNextLoader.Shelf shelf : snap.channels) {
+                    addContentShelf(container, shelf.title, shelf.items, isFirstShelf, gen);
+                    isFirstShelf = false;
                 }
                 section.setVisibility(View.VISIBLE);
             });
         }).start();
+    }
+
+    private void addContentShelf(LinearLayout container, String headingText,
+                                 List<WatchNextLoader.Item> items, boolean isFirstShelf, int gen) {
+        int sidePad = (int) (56 * density);
+        TextView heading = new TextView(this);
+        heading.setText(headingText);
+        heading.setTextColor(0xE6FFFFFF);
+        heading.setTextSize(17f);
+        heading.setSingleLine(true);
+        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        heading.setPadding(sidePad, (int) ((isFirstShelf ? 8 : 18) * density), sidePad, (int) (8 * density));
+        container.addView(heading);
+
+        android.widget.HorizontalScrollView hsv = new android.widget.HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        hsv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        hsv.setClipToPadding(false);
+        hsv.setClipChildren(false);
+        hsv.setPadding(sidePad, (int) (4 * density), sidePad, (int) (6 * density));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+        hsv.addView(row);
+        container.addView(hsv);
+
+        int cardW = (int) (176 * density);
+        int cardH = (int) (99 * density);
+        int gap = (int) (14 * density);
+        for (int i = 0; i < items.size(); i++) {
+            final WatchNextLoader.Item item = items.get(i);
+            LinearLayout wrap = new LinearLayout(this);
+            wrap.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(cardW, ViewGroup.LayoutParams.WRAP_CONTENT);
+            wlp.setMarginEnd(gap);
+            wrap.setLayoutParams(wlp);
+            wrap.setFocusable(true);
+            wrap.setClickable(true);
+            wrap.setClipChildren(false);
+            if (isFirstShelf) {
+                wrap.setNextFocusUpId(R.id.grid);
+                if (i == 0) wrap.setTag("shelf_first_card");
+            }
+
+            FrameLayout poster = new FrameLayout(this);
+            poster.setBackgroundResource(R.drawable.watch_next_card_bg);
+            poster.setClipToOutline(true);
+            poster.setPadding((int) (2 * density), (int) (2 * density), (int) (2 * density), (int) (2 * density));
+            wrap.addView(poster, new LinearLayout.LayoutParams(cardW, cardH));
+
+            ImageView img = new ImageView(this);
+            img.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            poster.addView(img, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            if (item.durationMs > 0 && item.positionMs > 0) {
+                float frac = Math.max(0.03f, Math.min(1f, item.positionMs / (float) item.durationMs));
+                View track = new View(this);
+                track.setBackgroundColor(0x66000000);
+                FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, (int) (3 * density), android.view.Gravity.BOTTOM);
+                poster.addView(track, tlp);
+
+                View bar = new View(this);
+                bar.setBackgroundColor(0xFFE8EAED);
+                FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+                        Math.round(cardW * frac), (int) (3 * density), android.view.Gravity.BOTTOM | android.view.Gravity.START);
+                poster.addView(bar, blp);
+            }
+
+            TextView title = new TextView(this);
+            title.setText(item.title);
+            title.setTextColor(0xFFE8EAED);
+            title.setTextSize(13f);
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            title.setPadding((int) (2 * density), (int) (6 * density), (int) (2 * density), 0);
+            wrap.addView(title);
+
+            if (!item.appLabel.isEmpty()) {
+                TextView sub = new TextView(this);
+                sub.setText(item.appLabel);
+                sub.setTextColor(0x99E8EAED);
+                sub.setTextSize(11f);
+                sub.setSingleLine(true);
+                sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                sub.setPadding((int) (2 * density), 0, (int) (2 * density), 0);
+                wrap.addView(sub);
+            }
+
+            wrap.setOnFocusChangeListener((v, focused) -> {
+                if (focused) hideGlass();
+                poster.setSelected(focused);
+                v.animate().scaleX(focused ? 1.05f : 1f).scaleY(focused ? 1.05f : 1f).setDuration(140).start();
+            });
+            wrap.setOnClickListener(v -> {
+                try {
+                    Intent launch = Intent.parseUri(item.intentUri, Intent.URI_INTENT_SCHEME);
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launch);
+                } catch (Exception ignored) {
+                    if (!item.packageName.isEmpty()) {
+                        Intent fallback = getPackageManager().getLeanbackLaunchIntentForPackage(item.packageName);
+                        if (fallback != null) startActivity(fallback);
+                    }
+                }
+            });
+            row.addView(wrap);
+
+            if (!item.posterUri.isEmpty()) {
+                new Thread(() -> {
+                    final Bitmap bmp = WatchNextLoader.loadThumb(this, item.posterUri);
+                    if (bmp != null) runOnUiThread(() -> {
+                        if (gen == continueGen) img.setImageBitmap(bmp);
+                    });
+                }).start();
+            }
+        }
     }
 
     private void applyTimeOrder() {
