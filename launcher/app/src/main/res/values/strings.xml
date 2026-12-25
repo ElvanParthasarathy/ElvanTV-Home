@@ -246,6 +246,7 @@
     <string name="legal_terms_warranty_h">As-is software</string>
     <string name="legal_terms_warranty_b">Provided as-is without warranty.</string>
     <string name="legal_oss_title">Open-source licences</string>
+    <string name="continue_watching">Continue watching</string>
     <string name="profile_welcome_lead">Vanakkam,</string>
     <string name="remap_media_group">Media and volume</string>
     <string name="remap_sys_group">Quick settings</string>

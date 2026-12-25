@@ -223,6 +223,7 @@
     <string name="legal_terms_warranty_h">இருக்கும்படியே மென்பொருள்</string>
     <string name="legal_terms_warranty_b">இந்த மென்பொருள் உத்தரவாதம் இன்றி வழங்கப்படுகிறது.</string>
     <string name="legal_oss_title">திறந்த மூல உரிமங்கள்</string>
+    <string name="continue_watching">தொடர்ந்து காண்க</string>
     <string name="profile_welcome_lead">வணக்கம்,</string>
     <string name="remap_media_group">ஊடகமும் ஒலியும்</string>
     <string name="remap_sys_group">விரைவு அமைப்புகள்</string>
