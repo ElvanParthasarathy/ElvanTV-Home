@@ -4195,12 +4195,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /** Home language: System default, English, Tamil. Back returns to the Settings list inside the same panel. */
+    private int aboutSettingsIndex = -1;
+    private int aboutReturnIndex = -1;
+
     /** About hub: mirrors Udukkai's About, Developer, Software Update, and Legal pages inside the side panel. */
     private void fillAboutRows(View panel, PopupWindow popup) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         final int h = (int) (56 * density);
+        if (pageReturnIndex >= 0) {
+            aboutSettingsIndex = pageReturnIndex;
+            pageReturnIndex = -1;
+        }
         final Runnable backToSettings = () -> {
             ((SidePopup) popup).backHandler = null;
+            pageReturnIndex = aboutSettingsIndex;
             swapPanelContent(panel, getString(R.string.settings), false, () -> fillSettingsRows(panel, popup));
         };
         ((SidePopup) popup).backHandler = backToSettings;
@@ -4212,19 +4220,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 ? getString(R.string.about_update_play, version)
                 : getString(R.string.about_update_ready, version, AppUpdateChecker.sourceLabel(this));
 
-        View appRow = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_app_title), () -> {
+        final View[] appRowRef = new View[1];
+        appRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_app_title), () -> {
+            aboutReturnIndex = rows.indexOfChild(appRowRef[0]);
+            pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.about_app_title), true, () -> fillAboutAppFacts(panel, popup));
         }, false);
-        appRow.getLayoutParams().height = h;
-        setRowStatus(appRow, getString(R.string.about_version, version));
+        appRowRef[0].getLayoutParams().height = h;
+        setRowStatus(appRowRef[0], getString(R.string.about_version, version));
 
-        View devRow = addMenuRow(rows, popup, 0, getString(R.string.about_from), () -> {
+        final View[] devRowRef = new View[1];
+        devRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_person, getString(R.string.about_from), () -> {
+            aboutReturnIndex = rows.indexOfChild(devRowRef[0]);
+            pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.about_from), true, () -> fillDeveloperRows(panel, popup));
         }, false);
-        devRow.getLayoutParams().height = h;
-        setRowStatus(devRow, getString(R.string.about_designer_value));
+        devRowRef[0].getLayoutParams().height = h;
+        setRowStatus(devRowRef[0], getString(R.string.about_designer_value));
 
-        updateRow[0] = addMenuRow(rows, popup, 0, getString(R.string.about_update_title), () -> {
+        updateRow[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, getString(R.string.about_update_title), () -> {
             if (isPlay) return;
             setRowStatus(updateRow[0], getString(R.string.about_update_checking));
             new Thread(() -> {
@@ -4245,7 +4259,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         addSeparator(rows);
 
-        View privacyRow = addMenuRow(rows, popup, 0, getString(R.string.legal_privacy_title), () -> {
+        final View[] privacyRowRef = new View[1];
+        privacyRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_privacy, getString(R.string.legal_privacy_title), () -> {
+            aboutReturnIndex = rows.indexOfChild(privacyRowRef[0]);
+            pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_privacy_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
                             {getString(R.string.legal_privacy_local_h), getString(R.string.legal_privacy_local_b)},
@@ -4253,31 +4270,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                             {getString(R.string.legal_privacy_updates_h), getString(R.string.legal_privacy_updates_b)},
                     }));
         }, false);
-        privacyRow.getLayoutParams().height = h;
+        privacyRowRef[0].getLayoutParams().height = h;
 
-        View termsRow = addMenuRow(rows, popup, 0, getString(R.string.legal_terms_title), () -> {
+        final View[] termsRowRef = new View[1];
+        termsRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_terms, getString(R.string.legal_terms_title), () -> {
+            aboutReturnIndex = rows.indexOfChild(termsRowRef[0]);
+            pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_terms_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
                             {getString(R.string.legal_terms_use_h), getString(R.string.legal_terms_use_b)},
                             {getString(R.string.legal_terms_warranty_h), getString(R.string.legal_terms_warranty_b)},
                     }));
         }, false);
-        termsRow.getLayoutParams().height = h;
+        termsRowRef[0].getLayoutParams().height = h;
 
-        View ossRow = addMenuRow(rows, popup, 0, getString(R.string.legal_oss_title), () -> {
+        final View[] ossRowRef = new View[1];
+        ossRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_code, getString(R.string.legal_oss_title), () -> {
+            aboutReturnIndex = rows.indexOfChild(ossRowRef[0]);
+            pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_oss_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
                             {"AndroidX", "Apache License 2.0 — The Android Open Source Project."},
-                            {"Elvan Sans", "Custom Tamil + Latin typography by Elvan Navil."},
+                            {"Elvan Sans", "Custom Tamil + Latin typography by IraPs Ondru."},
                     }));
         }, false);
-        ossRow.getLayoutParams().height = h;
+        ossRowRef[0].getLayoutParams().height = h;
     }
 
     private void fillAboutAppFacts(View panel, PopupWindow popup) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         final int h = (int) (56 * density);
         ((SidePopup) popup).backHandler = () -> {
+            pageReturnIndex = aboutReturnIndex;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
         String[][] facts = {
@@ -4297,6 +4321,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void fillDeveloperRows(View panel, PopupWindow popup) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         ((SidePopup) popup).backHandler = () -> {
+            pageReturnIndex = aboutReturnIndex;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
         fillLegalRows(panel, popup, new String[][]{
@@ -4308,6 +4333,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void fillLegalRows(View panel, PopupWindow popup, String[][] sections) {
         LinearLayout rows = panel.findViewById(R.id.rows);
         ((SidePopup) popup).backHandler = () -> {
+            pageReturnIndex = aboutReturnIndex;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
         for (String[] sec : sections) {

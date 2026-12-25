@@ -216,8 +216,8 @@
     <string name="about_app_title">About app</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_designer">Designed by</string>
-    <string name="about_designer_value">Elvan Parthasarathy</string>
-    <string name="about_from">From Elvan Navil</string>
+    <string name="about_designer_value">P. Jaiprakash</string>
+    <string name="about_from">IraPs Ondru</string>
     <string name="about_dev_bio">Independent software craft building calm, fast, local-first apps in Tamil and English for Android TV, mobile, and desktop.</string>
     <string name="about_update_title">Software update</string>
     <string name="about_update_play">v%1$s · Updated via Google Play</string>
