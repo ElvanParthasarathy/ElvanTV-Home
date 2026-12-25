@@ -224,7 +224,10 @@
     <string name="about_update_ready">v%1$s · %2$s</string>
     <string name="about_update_checking">Checking for updates…</string>
     <string name="about_update_latest">v%1$s · Up to date</string>
-    <string name="about_update_available">New version v%1$s available (current v%2$s)</string>
+    <string name="about_update_available">New version v%1$s available — tap to download &amp; install</string>
+    <string name="about_update_downloading">Downloading v%1$s… %2$d%%</string>
+    <string name="about_update_installing">Opening installer…</string>
+    <string name="about_update_permission">Allow unknown apps, then tap again to install</string>
     <string name="about_update_error">Update check failed: %1$s</string>
     <string name="fact_version">Version</string>
     <string name="fact_build">Build number</string>

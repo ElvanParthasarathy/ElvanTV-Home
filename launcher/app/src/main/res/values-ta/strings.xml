@@ -201,7 +201,10 @@
     <string name="about_update_ready">v%1$s · %2$s</string>
     <string name="about_update_checking">புதுப்பிப்பு சரிபார்க்கப்படுகிறது…</string>
     <string name="about_update_latest">v%1$s · புதிய பதிப்பில் உள்ளது</string>
-    <string name="about_update_available">புதிய பதிப்பு v%1$s உள்ளது (தற்போது v%2$s)</string>
+    <string name="about_update_available">புதிய பதிப்பு v%1$s உள்ளது — பதிவிறக்கி நிறுவ அழுத்தவும்</string>
+    <string name="about_update_downloading">v%1$s பதிவிறக்குகிறது… %2$d%%</string>
+    <string name="about_update_installing">நிறுவி திறக்கிறது…</string>
+    <string name="about_update_permission">அனுமதி வழங்கி, மீண்டும் அழுத்தி நிறுவவும்</string>
     <string name="about_update_error">புதுப்பிப்பு சரிபார்ப்பு தோல்வி: %1$s</string>
     <string name="fact_version">பதிப்பு</string>
     <string name="fact_build">பில்ட் எண்</string>

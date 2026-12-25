@@ -11,8 +11,8 @@ android {
         applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.elvan.tvhome')
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName '2.6.2'
+        versionCode 10
+        versionName '2.7.0'
         buildConfigField 'boolean', 'IS_PLAY_STORE_BUILD', providers.gradleProperty('playBuild').getOrElse('false')
         buildConfigField 'String', 'UPDATE_REPO', '"' + providers.gradleProperty('updateRepo').getOrElse('ElvanParthasarathy/ElvanTV-Home') + '"'
     }

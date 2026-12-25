@@ -1,13 +1,20 @@
 package com.elvan.tvhome;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -119,6 +126,89 @@ final class AppUpdateChecker {
             if (rv != lv) return rv > lv;
         }
         return false;
+    }
+
+    interface ProgressListener {
+        void onProgress(int percent);
+    }
+
+    /**
+     * Downloads the release APK into cache/updates/update.apk (following GitHub redirects)
+     * and launches Android's package installer via FileProvider.
+     */
+    static boolean downloadAndInstall(Context ctx, String apkUrl, ProgressListener listener) throws Exception {
+        if (isPlayStoreChannel(ctx)) {
+            throw new IllegalStateException("Managed by Google Play");
+        }
+        if (apkUrl == null || !apkUrl.startsWith("https://")) {
+            throw new IllegalStateException("No APK download URL found");
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            Intent perm = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + ctx.getPackageName()));
+            perm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(perm);
+            return false;
+        }
+        File dir = new File(ctx.getCacheDir(), "updates");
+        if (!dir.exists()) dir.mkdirs();
+        File target = new File(dir, "update.apk");
+        File tmp = new File(dir, "update.apk.part");
+
+        String currentUrl = apkUrl;
+        HttpURLConnection conn = null;
+        try {
+            for (int hop = 0; hop < 6; hop++) {
+                conn = (HttpURLConnection) new URL(currentUrl).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(20000);
+                conn.setRequestProperty("User-Agent", "MunnilTV/" + BuildConfig.VERSION_NAME);
+                int code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (loc == null || loc.isEmpty()) throw new IllegalStateException("Redirect without location");
+                    currentUrl = loc;
+                    continue;
+                }
+                if (code < 200 || code >= 300) {
+                    throw new IllegalStateException("HTTP " + code);
+                }
+                break;
+            }
+            long total = conn.getContentLengthLong();
+            long readTotal = 0;
+            int lastPct = -1;
+            try (InputStream in = conn.getInputStream();
+                 FileOutputStream out = new FileOutputStream(tmp)) {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    out.write(buf, 0, n);
+                    readTotal += n;
+                    if (total > 0 && listener != null) {
+                        int pct = (int) Math.min(100, (readTotal * 100L) / total);
+                        if (pct != lastPct) {
+                            lastPct = pct;
+                            listener.onProgress(pct);
+                        }
+                    }
+                }
+            }
+            if (target.exists()) target.delete();
+            if (!tmp.renameTo(target)) throw new IllegalStateException("Could not save APK");
+
+            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", target);
+            Intent install = new Intent(Intent.ACTION_VIEW);
+            install.setDataAndType(uri, "application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(install);
+            return true;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
     }
 
     private static int parsePart(String s) {

@@ -4253,19 +4253,56 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         devRowRef[0].getLayoutParams().height = h;
         setRowStatus(devRowRef[0], getString(R.string.about_designer_value));
 
+        final AppUpdateChecker.Result[] pendingUpdate = new AppUpdateChecker.Result[1];
+        final boolean[] updateBusy = new boolean[1];
         updateRow[0] = addMenuRow(rows, popup, R.drawable.ic_menu_update, getString(R.string.about_update_title), () -> {
-            if (isPlay) return;
+            if (isPlay || updateBusy[0]) return;
+            AppUpdateChecker.Result ready = pendingUpdate[0];
+            if (ready != null && ready.newer && ready.apkUrl != null && !ready.apkUrl.isEmpty()) {
+                updateBusy[0] = true;
+                setRowStatus(updateRow[0], getString(R.string.about_update_downloading, ready.versionName, 0));
+                new Thread(() -> {
+                    try {
+                        boolean launched = AppUpdateChecker.downloadAndInstall(this, ready.apkUrl, pct ->
+                                runOnUiThread(() -> setRowStatus(updateRow[0],
+                                        getString(R.string.about_update_downloading, ready.versionName, pct))));
+                        runOnUiThread(() -> {
+                            updateBusy[0] = false;
+                            setRowStatus(updateRow[0], getString(launched
+                                    ? R.string.about_update_installing
+                                    : R.string.about_update_permission));
+                        });
+                    } catch (Exception e) {
+                        String msg = e.getMessage() == null ? "failed" : e.getMessage();
+                        runOnUiThread(() -> {
+                            updateBusy[0] = false;
+                            setRowStatus(updateRow[0], getString(R.string.about_update_error, msg));
+                        });
+                    }
+                }).start();
+                return;
+            }
+            updateBusy[0] = true;
             setRowStatus(updateRow[0], getString(R.string.about_update_checking));
             new Thread(() -> {
                 try {
                     AppUpdateChecker.Result res = AppUpdateChecker.check(this);
+                    if (res.newer && res.apkUrl != null && !res.apkUrl.isEmpty()) {
+                        pendingUpdate[0] = res;
+                    }
                     String text = res.newer
                             ? getString(R.string.about_update_available, res.versionName, version)
                             : getString(R.string.about_update_latest, version);
-                    runOnUiThread(() -> setRowStatus(updateRow[0], text));
+                    runOnUiThread(() -> {
+                        updateBusy[0] = false;
+                        setRowStatus(updateRow[0], text);
+                    });
                 } catch (Exception e) {
                     String msg = e.getMessage() == null ? "failed" : e.getMessage();
-                    runOnUiThread(() -> setRowStatus(updateRow[0], getString(R.string.about_update_error, msg)));
+                    runOnUiThread(() -> {
+                        updateBusy[0] = false;
+                        setRowStatus(updateRow[0], getString(R.string.about_update_error, msg));
+                    });
                 }
             }).start();
         }, false);
