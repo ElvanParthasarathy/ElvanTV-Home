@@ -3602,6 +3602,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] selfAbout = new View[1];
         selfAbout[0] = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_title), () -> {
             markReturnRow(rows, selfAbout[0]);
+            aboutSettingsScrollY = panelScrollY(panel);
             swapPanelContent(panel, getString(R.string.about_title), true, () -> fillAboutRows(panel, popup));
         }, false);
         selfAbout[0].getLayoutParams().height = (int) (56 * density);
@@ -4196,7 +4197,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** Home language: System default, English, Tamil. Back returns to the Settings list inside the same panel. */
     private int aboutSettingsIndex = -1;
+    private int aboutSettingsScrollY = 0;
     private int aboutReturnIndex = -1;
+    private int aboutReturnScrollY = 0;
+    private int pendingScrollY = -1;
+
+    private static int panelScrollY(View panel) {
+        View host = panel.findViewById(R.id.rowsHost);
+        if (host != null && host.getParent() instanceof View) {
+            return ((View) host.getParent()).getScrollY();
+        }
+        return 0;
+    }
 
     /** About hub: mirrors Udukkai's About, Developer, Software Update, and Legal pages inside the side panel. */
     private void fillAboutRows(View panel, PopupWindow popup) {
@@ -4209,6 +4221,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final Runnable backToSettings = () -> {
             ((SidePopup) popup).backHandler = null;
             pageReturnIndex = aboutSettingsIndex;
+            pendingScrollY = aboutSettingsScrollY;
             swapPanelContent(panel, getString(R.string.settings), false, () -> fillSettingsRows(panel, popup));
         };
         ((SidePopup) popup).backHandler = backToSettings;
@@ -4223,6 +4236,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] appRowRef = new View[1];
         appRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_info, getString(R.string.about_app_title), () -> {
             aboutReturnIndex = rows.indexOfChild(appRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
             pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.about_app_title), true, () -> fillAboutAppFacts(panel, popup));
         }, false);
@@ -4232,6 +4246,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] devRowRef = new View[1];
         devRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_person, getString(R.string.about_from), () -> {
             aboutReturnIndex = rows.indexOfChild(devRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
             pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.about_from), true, () -> fillDeveloperRows(panel, popup));
         }, false);
@@ -4262,6 +4277,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] privacyRowRef = new View[1];
         privacyRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_privacy, getString(R.string.legal_privacy_title), () -> {
             aboutReturnIndex = rows.indexOfChild(privacyRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
             pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_privacy_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
@@ -4275,6 +4291,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] termsRowRef = new View[1];
         termsRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_terms, getString(R.string.legal_terms_title), () -> {
             aboutReturnIndex = rows.indexOfChild(termsRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
             pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_terms_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
@@ -4287,6 +4304,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View[] ossRowRef = new View[1];
         ossRowRef[0] = addMenuRow(rows, popup, R.drawable.ic_menu_code, getString(R.string.legal_oss_title), () -> {
             aboutReturnIndex = rows.indexOfChild(ossRowRef[0]);
+            aboutReturnScrollY = panelScrollY(panel);
             pageReturnIndex = -1;
             swapPanelContent(panel, getString(R.string.legal_oss_title), true, () -> fillLegalRows(panel, popup,
                     new String[][]{
@@ -4302,7 +4320,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final int h = (int) (56 * density);
         ((SidePopup) popup).backHandler = () -> {
             pageReturnIndex = aboutReturnIndex;
+            pendingScrollY = aboutReturnScrollY;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
+        };
+        int[] icons = {
+                R.drawable.ic_menu_info,
+                R.drawable.ic_menu_code,
+                R.drawable.ic_apps,
+                R.drawable.ic_menu_update,
+                R.drawable.ic_menu_person,
         };
         String[][] facts = {
                 {getString(R.string.fact_version), BuildConfig.VERSION_NAME},
@@ -4311,8 +4337,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 {getString(R.string.fact_source), AppUpdateChecker.sourceLabel(this)},
                 {getString(R.string.about_designer), getString(R.string.about_designer_value)},
         };
-        for (String[] f : facts) {
-            View row = addMenuRow(rows, popup, 0, f[0], () -> {}, false);
+        for (int i = 0; i < facts.length; i++) {
+            String[] f = facts[i];
+            View row = addMenuRow(rows, popup, icons[i], f[0], () -> {}, false);
             row.getLayoutParams().height = h;
             setRowStatus(row, f[1]);
         }
@@ -4322,6 +4349,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout rows = panel.findViewById(R.id.rows);
         ((SidePopup) popup).backHandler = () -> {
             pageReturnIndex = aboutReturnIndex;
+            pendingScrollY = aboutReturnScrollY;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
         fillLegalRows(panel, popup, new String[][]{
@@ -4334,6 +4362,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         LinearLayout rows = panel.findViewById(R.id.rows);
         ((SidePopup) popup).backHandler = () -> {
             pageReturnIndex = aboutReturnIndex;
+            pendingScrollY = aboutReturnScrollY;
             swapPanelContent(panel, getString(R.string.about_title), false, () -> fillAboutRows(panel, popup));
         };
         for (String[] sec : sections) {
@@ -4556,11 +4585,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; i < rows.getChildCount(); i++) {
             if (Boolean.TRUE.equals(rows.getChildAt(i).getTag(R.id.check))) target = rows.getChildAt(i);
         }
+        final View restoreTarget;
+        final int restoreScrollY;
         if (!forward) {
-            if (pageReturnIndex >= 0 && pageReturnIndex < rows.getChildCount()) target = rows.getChildAt(pageReturnIndex);
+            View t = target;
+            if (pageReturnIndex >= 0 && pageReturnIndex < rows.getChildCount()) t = rows.getChildAt(pageReturnIndex);
             pageReturnIndex = -1;
+            restoreTarget = t;
+            restoreScrollY = pendingScrollY >= 0 ? pendingScrollY : -1;
+            pendingScrollY = -1;
+        } else {
+            restoreTarget = target;
+            restoreScrollY = 0;
         }
-        if (target != null) target.requestFocus();
+        if (restoreTarget != null) {
+            rows.post(() -> {
+                if (restoreScrollY >= 0) scroller.scrollTo(0, restoreScrollY);
+                restoreTarget.requestFocus();
+            });
+        }
         if (!animate) return;
 
         final float travel = 125 * density * (forward ? 1 : -1);
