@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Elvan TV Home</string>
+    <string name="app_name">Iyal TV Home Home</string>
     <string name="inputs">Nguồn vào</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Cài đặt</string>
@@ -25,7 +25,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN tắt</string>
     <string name="home_settings">Chọn màn hình chính mặc định</string>
-    <string name="home_settings_help">Chọn màn hình chính gốc để thôi dùng ElvanTV-Home, hoặc chọn ElvanTV-Home để dùng lại. Launcher gốc phải đang bật và TV phải có mục chọn màn hình chính; nếu launcher gốc đã bị tắt, hãy chạy script khôi phục trước.</string>
+    <string name="home_settings_help">Chọn màn hình chính gốc để thôi dùng Iyal TV Home, hoặc chọn Iyal TV Home để dùng lại. Launcher gốc phải đang bật và TV phải có mục chọn màn hình chính; nếu launcher gốc đã bị tắt, hãy chạy script khôi phục trước.</string>
     <string name="launcher_settings">Cài đặt launcher</string>
     <string name="columns_label">Số ứng dụng mỗi hàng</string>
     <string name="dock_opacity_label">Độ đậm của thanh dock</string>

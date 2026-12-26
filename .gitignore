@@ -22,3 +22,6 @@ launcher/hs_err_pid*.log
 launcher/replay_pid*.log
 .system_generated/
 *.log
+
+# Local decompiled reference apps (proprietary, never commit)
+ref/

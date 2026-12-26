@@ -1,13 +1,13 @@
-# ElvanTV-Home
+# Iyal TV Home (இயல்)
 
-Official product page: [Elvan TV](https://elvanparthasarathy.vercel.app/products/elvan-tv).
+Official product page: [Iyal TV Home](https://elvanparthasarathy.vercel.app/products/elvan-tv).
 
 > An ultra-fast, ad-free reference launcher for Android TV and Google TV with authentic Google TV UI/UX and zero bloat.  
 > Maintained by **Elvan Parthasarathy** ([@ElvanParthasarathy](https://github.com/ElvanParthasarathy)).
 
 ---
 
-![ElvanTV-Home Preview](docs/screenshots/elvantv_home.png)
+![Iyal TV Home Preview](docs/screenshots/elvantv_home.png)
 
 ---
 
@@ -57,8 +57,8 @@ adb install -r launcher/app/build/outputs/apk/release/app-release.apk
 Launch the app and grant Home activity:
 
 ```bash
-adb shell am start -n com.elvan.tvhome/.MainActivity
-adb shell cmd package set-home-activity com.elvan.tvhome/.MainActivity
+adb shell am start -n com.iyal.tv.launcher/.MainActivity
+adb shell cmd package set-home-activity com.iyal.tv.launcher/.MainActivity
 ```
 
 ---

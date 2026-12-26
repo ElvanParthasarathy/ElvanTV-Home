@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Munnil TV</string>
+    <string name="app_name">Iyal TV Home</string>
     <string name="inputs">Inputs</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
@@ -44,7 +44,7 @@
     <string name="vpn">VPN</string>
     <string name="vpn_off">VPN off</string>
     <string name="home_settings">Choose default home</string>
-    <string name="home_settings_help">Select your original home to stop using ElvanTV-Home as Home, or ElvanTV-Home to switch back. The original launcher must be enabled and your TV must provide a home picker; use the restore script first if it was disabled.</string>
+    <string name="home_settings_help">Select your original home to stop using Iyal TV Home as Home, or Iyal TV Home to switch back. The original launcher must be enabled and your TV must provide a home picker; use the restore script first if it was disabled.</string>
     <string name="launcher_settings">Launcher settings</string>
     <string name="columns_label">Apps per row</string>
     <string name="rows_below_dock_label">Rows below dock</string>
@@ -181,7 +181,7 @@
     <string name="live_tv_short">Live TV</string>
     <string name="remap_title">Button remapper</string>
     <string name="remap_service_name">Button remapper</string>
-    <string name="remap_service_description">Lets Munnil TV see the remote\'s buttons, to run the actions you set for them.</string>
+    <string name="remap_service_description">Lets Iyal TV Home see the remote\'s buttons, to run the actions you set for them.</string>
     <string name="remap_allow">Allow button access</string>
     <string name="remap_allow_hint">Needed to see the remote\'s buttons</string>
     <string name="remap_add">Add a button</string>
@@ -238,12 +238,12 @@
     <string name="legal_privacy_local_h">Local-only storage</string>
     <string name="legal_privacy_local_b">Profiles, dock order, themes, and launcher settings stay strictly inside this TV. Nothing is uploaded to any cloud server.</string>
     <string name="legal_privacy_ads_h">No ads or tracking</string>
-    <string name="legal_privacy_ads_b">Munnil TV contains no advertisements, no trackers, and no third-party telemetry.</string>
+    <string name="legal_privacy_ads_b">Iyal TV Home contains no advertisements, no trackers, and no third-party telemetry.</string>
     <string name="legal_privacy_updates_h">Update checks</string>
     <string name="legal_privacy_updates_b">Google Play builds update exclusively through Google Play. Direct GitHub builds only contact GitHub Releases when checking for updates.</string>
     <string name="legal_terms_title">Terms of use</string>
     <string name="legal_terms_use_h">Personal &amp; household TV use</string>
-    <string name="legal_terms_use_b">Use Munnil TV as a clean, fast home launcher on Android TV and Google TV devices you own.</string>
+    <string name="legal_terms_use_b">Use Iyal TV Home as a clean, fast home launcher on Android TV and Google TV devices you own.</string>
     <string name="legal_terms_warranty_h">As-is software</string>
     <string name="legal_terms_warranty_b">Provided as-is without warranty.</string>
     <string name="legal_oss_title">Open-source licences</string>

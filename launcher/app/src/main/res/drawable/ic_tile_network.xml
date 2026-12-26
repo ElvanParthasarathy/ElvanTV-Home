@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined: wifi (FILL=0, wght=100, GRAD=-25, opsz=48, #E3E3E3) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFE3E3E3" android:pathData="M447-166.5q-14-14-14-32.5t14-33q14-14.5 33-14.5t33 14.5q14 14.5 14 33t-14 32.5q-14 14-33 14t-33-14Zm-199.5-183L226-370q53-54 116.5-82T480-480q74 0 137.5 28T734-371l-20.5 21.5q-49.5-48.5-109-74.25T480-449.5q-65 0-124.5 25.75t-108 74.25Zm-169-170L56-541q82-82.5 190-130.75T480-720q126 0 234 48.25T904-541l-21.5 21.5q-81-78.5-183.25-124.25T480-689.5q-117 0-219.25 45.75T78.5-519.5Z" />
+    </group>
+</vector>

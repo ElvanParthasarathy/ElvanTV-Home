@@ -86,7 +86,7 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <com.elvan.tvhome.ScrollTextView
+    <com.iyal.tv.launcher.ScrollTextView
         android:id="@+id/name"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

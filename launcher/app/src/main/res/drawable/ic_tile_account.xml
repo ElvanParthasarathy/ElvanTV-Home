@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined: person (FILL=0, wght=100, GRAD=-25, opsz=48, #E3E3E3) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFE3E3E3" android:pathData="M405-541.98q-30-29.98-30-75.5 0-45.52 29.98-75.02 29.98-29.5 75-29.5Q525-722 555-692.52q30 29.48 30 75Q585-572 555.02-542q-29.98 30-75 30Q435-512 405-541.98ZM212-232v-47q0-23.35 13.99-42.24t37.07-29.83q57.18-24.88 111.06-38.15Q428-402.5 480.02-402.5q52.01 0 106 13 53.98 13 111.2 38.55 22.86 10.79 36.82 29.76Q748-302.22 748-278.76V-232H212Zm22-22h492v-24.74q0-15.45-10.75-29.35Q704.5-322 686.5-332.5q-51.63-25-102.75-36.5t-103.68-11.5q-52.91 0-104.24 11.5T274.5-332.5q-19 10.5-29.75 24.57Q234-293.85 234-278.76V-254Zm305-304q24-24 24-59t-24-59q-24-24-59-24t-59 24q-24 24-24 59t24 59q24 24 59 24t59-24Zm-59-59Zm0 363Z" />
+    </group>
+</vector>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined: dashboard_customize (FILL=0, wght=100, GRAD=-25, opsz=48, #E3E3E3) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFE3E3E3" android:pathData="M146-814h271v271H146v-271Zm22 22v220-220Zm375-22h271v271H543v-271Zm29 22v220-220ZM146-417h271v271H146v-271Zm22 28v221-221Zm500-28h22v124h124v22H690v125h-22v-125H543v-22h125v-124ZM565-792v227h227v-227H565Zm-397 0v227h227v-227H168Zm0 397v227h227v-227H168Z" />
+    </group>
+</vector>

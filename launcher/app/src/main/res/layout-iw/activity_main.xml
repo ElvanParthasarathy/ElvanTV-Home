@@ -8,7 +8,7 @@
 
     <!-- Time-of-day backdrop, drawn once a minute (config.xml sky_intensity; 0 keeps it hidden).
          Keep in step with layout/activity_main.xml: every view there must exist here too. -->
-    <com.elvan.tvhome.SkyView
+    <com.iyal.tv.launcher.SkyView
         android:id="@+id/sky"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -202,7 +202,7 @@
                         android:includeFontPadding="false"
                         android:visibility="gone" />
 
-                    <com.elvan.tvhome.DateClock
+                    <com.iyal.tv.launcher.DateClock
                         android:id="@+id/date"
                         android:gravity="right"
                         android:layout_width="wrap_content"
@@ -418,7 +418,7 @@
     </LinearLayout>
 
     <!-- The single floating glass highlight that springs between tiles. -->
-    <com.elvan.tvhome.GlassView
+    <com.iyal.tv.launcher.GlassView
         android:id="@+id/glass"
         android:layout_width="10dp"
         android:layout_height="10dp"

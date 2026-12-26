@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols Outlined: tune (FILL=0, wght=100, GRAD=-25, opsz=48, #E3E3E3) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <group android:translateY="960">
+        <path android:fillColor="#FFE3E3E3" android:pathData="M462.5-146v-184.5h22v81.5h330v22h-330v81h-22ZM146-227v-22h190.5v22H146Zm168.5-161.5V-469H146v-22h168.5v-81h22v183.5h-22Zm148-80.5v-22h352v22h-352ZM624-631v-183.5h22v81h168.5v22H646v80.5h-22Zm-478-80.5v-22h352v22H146Z" />
+    </group>
+</vector>

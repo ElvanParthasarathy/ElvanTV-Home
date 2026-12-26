@@ -59,7 +59,7 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
-            <category android:name="com.elvan.tvhome.category.DOCK_CARD" />
+            <category android:name="com.iyal.tv.launcher.category.DOCK_CARD" />
         </intent>
         <!-- stock_home_redirect: HomeKeyService looks up the stock launcher's HOME activity. -->
         <intent>
@@ -122,7 +122,7 @@
             android:exported="false"
             android:theme="@style/Theme.TvHome.Overlay"
             android:launchMode="singleTask"
-            android:taskAffinity="com.elvan.tvhome.overlay"
+            android:taskAffinity="com.iyal.tv.launcher.overlay"
             android:excludeFromRecents="true"
             android:stateNotNeeded="true"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|uiMode"
@@ -177,7 +177,7 @@
             android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <!-- Screensaver: pick it in Settings, or `settings put secure screensaver_components
-             com.elvan.tvhome/.ClockDream` over adb. -->
+             com.iyal.tv.launcher/.ClockDream` over adb. -->
         <service
             android:name=".ClockDream"
             android:label="@string/dream_name"

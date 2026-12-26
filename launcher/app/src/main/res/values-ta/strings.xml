@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Munnil TV</string>
+    <string name="app_name">இயல் டிவி முகப்பு</string>
     <string name="inputs">உள்ளீடுகள்</string>
     <string name="wifi">வைஃபை</string>
     <string name="settings">அமைப்புகள்</string>
@@ -158,7 +158,7 @@
     <string name="live_tv_short">நேரலை தொ.கா.</string>
     <string name="remap_title">பொத்தான் மாற்றி</string>
     <string name="remap_service_name">பொத்தான் மாற்றி</string>
-    <string name="remap_service_description">நீங்கள் அமைத்த செயல்களை இயக்க, ரிமோட்டின் பொத்தான்களை Munnil TV பார்க்க உதவும்.</string>
+    <string name="remap_service_description">நீங்கள் அமைத்த செயல்களை இயக்க, ரிமோட்டின் பொத்தான்களை இயல் டிவி முகப்பு பார்க்க உதவும்.</string>
     <string name="remap_allow">பொத்தான் அணுகலை அனுமதி</string>
     <string name="remap_allow_hint">ரிமோட் பொத்தான்களைப் பார்க்கத் தேவை</string>
     <string name="remap_add">பொத்தானைச் சேர்</string>
@@ -215,12 +215,12 @@
     <string name="legal_privacy_local_h">உள்ளூர் சேமிப்பு மட்டும்</string>
     <string name="legal_privacy_local_b">பயனர் சுயவிவரங்கள், செயலிகள் வரிசை, தீம்கள் மற்றும் அமைப்புகள் அனைத்தும் இந்த டிவியிலேயே சேமிக்கப்படுகின்றன. எந்த கிளவுட் சர்வருக்கும் அனுப்பப்படாது.</string>
     <string name="legal_privacy_ads_h">விளம்பரங்கள் அல்லது கண்காணிப்பு இல்லை</string>
-    <string name="legal_privacy_ads_b">முன்னில் டிவியில் விளம்பரங்கள், கண்காணிப்பு அல்லது மூன்றாம் தரப்பு டேட்டா சேகரிப்பு எதுவும் இல்லை.</string>
+    <string name="legal_privacy_ads_b">இயல் டிவி முகப்பில் விளம்பரங்கள், கண்காணிப்பு அல்லது மூன்றாம் தரப்பு டேட்டா சேகரிப்பு எதுவும் இல்லை.</string>
     <string name="legal_privacy_updates_h">புதுப்பிப்பு சரிபார்ப்பு</string>
     <string name="legal_privacy_updates_b">Google Play பதிப்பு Google Play வழியாக மட்டுமே புதுப்பிக்கப்படும். நேரடி GitHub பதிப்பு GitHub Releases வழியாக மட்டும் புதிய பதிப்பை சரிபார்க்கும்.</string>
     <string name="legal_terms_title">பயன்பாட்டு விதிமுறைகள்</string>
     <string name="legal_terms_use_h">தனிப்பட்ட மற்றும் வீட்டு டிவி பயன்பாடு</string>
-    <string name="legal_terms_use_b">நீங்கள் வைத்திருக்கும் Android TV மற்றும் Google TV சாதனங்களில் முன்னில் டிவியை தூய, வேகமான முகப்புச் செயலியாகப் பயன்படுத்தலாம்.</string>
+    <string name="legal_terms_use_b">நீங்கள் வைத்திருக்கும் Android TV மற்றும் Google TV சாதனங்களில் இயல் டிவி முகப்பை தூய, வேகமான முகப்புச் செயலியாகப் பயன்படுத்தலாம்.</string>
     <string name="legal_terms_warranty_h">இருக்கும்படியே மென்பொருள்</string>
     <string name="legal_terms_warranty_b">இந்த மென்பொருள் உத்தரவாதம் இன்றி வழங்கப்படுகிறது.</string>
     <string name="legal_oss_title">திறந்த மூல உரிமங்கள்</string>

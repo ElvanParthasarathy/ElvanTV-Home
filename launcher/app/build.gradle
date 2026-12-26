@@ -3,18 +3,19 @@ plugins {
 }
 
 android {
-    namespace 'com.elvan.tvhome'
+    namespace 'com.iyal.tv.launcher'
     compileSdk 34
 
     defaultConfig {
         // Opt-in identity for firmware with a package-name HOME allowlist; see docs/devices/xiaomi-mitv-aetp0-dofus.md.
-        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.elvan.tvhome')
+        applicationId providers.gradleProperty('launcherApplicationId').getOrElse('com.iyal.tv.launcher')
         minSdk 26
         targetSdk 34
-        versionCode 16
-        versionName '2.9.0'
+        versionCode 17
+        versionName '3.0.0'
         buildConfigField 'boolean', 'IS_PLAY_STORE_BUILD', providers.gradleProperty('playBuild').getOrElse('false')
-        buildConfigField 'String', 'UPDATE_REPO', '"' + providers.gradleProperty('updateRepo').getOrElse('ElvanParthasarathy/ElvanTV-Home') + '"'
+        buildConfigField 'boolean', 'GOOGLE_ACCOUNTS_ENABLED', providers.gradleProperty('googleAccountsEnabled').getOrElse('true')
+        buildConfigField 'String', 'UPDATE_REPO', '"' + providers.gradleProperty('updateRepo').getOrElse('ElvanParthasarathy/Iyal-TV-Home') + '"'
     }
 
     buildFeatures {
